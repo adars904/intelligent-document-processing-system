@@ -1425,6 +1425,32 @@ def extract_location(header_lines: List[Line]) -> Optional[str]:
     return None
 
 
+def _repair_email_with_name(email: Optional[str], text: str, name: Optional[str]) -> Optional[str]:
+    """OCR often reads the '.' in 'anjali.joshi@x.com' as a space, so only 'joshi@x.com' is matched.
+    If the local part is exactly one name token and the word before it is another name token, rejoin."""
+    if not email or not name:
+        return email
+    toks = [t.lower() for t in re.findall(r"[A-Za-z]{3,}", name)]
+    local = email.split("@")[0]
+    # one wrong letter inside a name part ("tohan.verma" for Rohan Verma): correct it from the name itself
+    domain = email.split("@", 1)[1]
+    parts = re.split(r"([._\-])", local)
+    fixed = []
+    for part in parts:
+        hit = next((t for t in toks if len(t) == len(part) >= 4 and part != t
+                    and sum(a != b for a, b in zip(part, t)) == 1), None)
+        fixed.append(hit if hit else part)
+    if "".join(fixed) != local:
+        return "".join(fixed) + "@" + domain
+    if local not in toks or len(toks) < 2:
+        return email
+    m = re.search(r"([A-Za-z]{3,})[ ]+" + re.escape(local) + r"\s?@", text, re.I)
+    if m and m.group(1).lower() != local and any(
+            difflib.SequenceMatcher(None, m.group(1).lower(), t).ratio() >= 0.8 for t in toks if t != local):
+        return f"{m.group(1).lower()}.{email}"
+    return email
+
+
 def extract_personal_information(header_lines: List[Line], full_text: str,
                                  all_lines: Optional[List[Line]] = None) -> Dict[str, Optional[str]]:
     """Contact details live in the header/contact sidebar; scan it first, then the full text."""
@@ -1440,9 +1466,11 @@ def extract_personal_information(header_lines: List[Line], full_text: str,
 
     emails = find_emails(head_text) or find_emails(full_text)
     phones = first(lambda t: (find_phones(t) or [None])[0], head_text, full_text)
+    full_name = extract_name(header_lines) or (extract_name_by_font(all_lines) if all_lines else None)
+    email = _repair_email_with_name(emails[0] if emails else None, head_text or full_text, full_name)
     return {
-        "full_name": extract_name(header_lines) or (extract_name_by_font(all_lines) if all_lines else None),
-        "email": emails[0] if emails else None,
+        "full_name": full_name,
+        "email": email,
         "phone": phones,
         "location": extract_location(header_lines),
         "linkedin_url": first(find_linkedin, head_text_flat, full_text),
@@ -2109,6 +2137,14 @@ def validate_resume(d: Dict[str, Any], ocr_confidence: float | None = None,
 
     if p["email"] and not _EMAIL_STRICT.match(p["email"]):
         w.append("personal_information.email: invalid format")
+    if p["email"] and p["full_name"]:      # near-miss between e-mail and name = probable OCR slip (tohan vs rohan)
+        ntoks = [t.lower() for t in re.findall(r"[A-Za-z]{3,}", p["full_name"])]
+        for piece in (x for x in re.split(r"[._\-\d]+", p["email"].split("@")[0]) if len(x) >= 3):
+            if any(0.7 <= difflib.SequenceMatcher(None, piece, nt).ratio() < 1.0 for nt in ntoks):
+                w.append(f"personal_information.email: '{piece}' nearly matches a name part - possible OCR error")
+                break
+    if not p["email"]:
+        w.append("personal_information.email: not found - verify")
     if p["phone"]:
         digits = re.sub(r"\D", "", p["phone"])
         if not 10 <= len(digits) <= 15:
@@ -2227,6 +2263,10 @@ def extract_from_lines(lines: List[Line], ocr_confidence: Optional[float] = None
 
     result["personal_information"] = extract_personal_information(contact_lines, full_text, lines)
     notes: List[str] = []
+    _raw_emails = find_emails("\n".join(l.text for l in contact_lines)) or find_emails(full_text)
+    _em = result["personal_information"]["email"]
+    if _em and _raw_emails and _em != _raw_emails[0]:
+        notes.append("E-mail was corrected using the person's name (OCR slip or split by a space) - verify.")
     result["education"] = extract_education(_texts(sections, "education"))
     if not result["education"]:
         # heading lost to OCR (common on dark sidebars): accept only entries with BOTH a degree

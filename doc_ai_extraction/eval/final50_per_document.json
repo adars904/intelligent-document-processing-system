@@ -1,0 +1,922 @@
+{
+ "summary": {
+  "invoice": {
+   "field_acc": 0.8941176470588236,
+   "doc_acc": 0.5,
+   "per_level": {
+    "clean": [
+     4,
+     4
+    ],
+    "mild": [
+     1,
+     3
+    ],
+    "hard": [
+     0,
+     3
+    ]
+   },
+   "status": {
+    "success": 5,
+    "needs_review": 5
+   },
+   "false_success": 0,
+   "success": 5,
+   "wrong": 5,
+   "caught": 5,
+   "right": 5,
+   "auto": 5
+  },
+  "form": {
+   "field_acc": 0.9368421052631579,
+   "doc_acc": 0.6,
+   "per_level": {
+    "clean": [
+     4,
+     4
+    ],
+    "mild": [
+     2,
+     3
+    ],
+    "hard": [
+     0,
+     3
+    ]
+   },
+   "status": {
+    "success": 7,
+    "needs_review": 3
+   },
+   "false_success": 1,
+   "success": 7,
+   "wrong": 4,
+   "caught": 3,
+   "right": 6,
+   "auto": 6
+  },
+  "resume": {
+   "field_acc": 0.7571428571428571,
+   "doc_acc": 0.6,
+   "per_level": {
+    "clean": [
+     3,
+     4
+    ],
+    "mild": [
+     3,
+     3
+    ],
+    "hard": [
+     0,
+     3
+    ]
+   },
+   "status": {
+    "success": 5,
+    "needs_review": 5
+   },
+   "false_success": 0,
+   "success": 5,
+   "wrong": 4,
+   "caught": 4,
+   "right": 6,
+   "auto": 5
+  },
+  "id_card": {
+   "field_acc": 0.9594594594594594,
+   "doc_acc": 0.7,
+   "per_level": {
+    "clean": [
+     3,
+     4
+    ],
+    "mild": [
+     3,
+     3
+    ],
+    "hard": [
+     1,
+     3
+    ]
+   },
+   "status": {
+    "success": 6,
+    "needs_review": 4
+   },
+   "false_success": 1,
+   "success": 6,
+   "wrong": 3,
+   "caught": 2,
+   "right": 7,
+   "auto": 5
+  },
+  "certificate": {
+   "field_acc": 0.888,
+   "doc_acc": 0.4,
+   "per_level": {
+    "clean": [
+     1,
+     4
+    ],
+    "mild": [
+     3,
+     3
+    ],
+    "hard": [
+     0,
+     3
+    ]
+   },
+   "status": {
+    "needs_review": 6,
+    "success": 4
+   },
+   "false_success": 0,
+   "success": 4,
+   "wrong": 6,
+   "caught": 6,
+   "right": 4,
+   "auto": 4
+  }
+ },
+ "docs": {
+  "invoice/clean_00.png": {
+   "status": "success",
+   "ocr_agreement": 0.976,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "gstin": true,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/clean_01.png": {
+   "status": "success",
+   "ocr_agreement": 0.967,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/clean_02.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "gstin": true,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/clean_03.png": {
+   "status": "success",
+   "ocr_agreement": 0.968,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/mild_00.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.976,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "gstin": false,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/mild_01.jpg": {
+   "status": "success",
+   "ocr_agreement": 0.967,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/mild_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.949,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "gstin": false,
+    "subtotal": true,
+    "tax": true,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/hard_00.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.656,
+   "field_correct": {
+    "invoice_number": false,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "subtotal": true,
+    "tax": false,
+    "total": true,
+    "currency": true
+   }
+  },
+  "invoice/hard_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.881,
+   "field_correct": {
+    "invoice_number": true,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "gstin": false,
+    "subtotal": true,
+    "tax": true,
+    "total": false,
+    "currency": true
+   }
+  },
+  "invoice/hard_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.742,
+   "field_correct": {
+    "invoice_number": false,
+    "invoice_date": true,
+    "due_date": true,
+    "vendor_name": true,
+    "subtotal": false,
+    "tax": false,
+    "total": true,
+    "currency": true
+   }
+  },
+  "form/clean_00.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:full_name": true,
+    "kv:fathers_name": true,
+    "kv:date_of_birth": true,
+    "kv:email": true,
+    "kv:phone": true,
+    "kv:address": true,
+    "kv:course_applied": true,
+    "kv:city": true,
+    "kv:pin_code": true,
+    "checkbox": true
+   }
+  },
+  "form/clean_01.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:name": true,
+    "kv:email": true,
+    "kv:designation": true,
+    "kv:mobile": true,
+    "kv:joining_date": true,
+    "kv:department": true,
+    "checkbox": true
+   }
+  },
+  "form/clean_02.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:full_name": true,
+    "kv:fathers_name": true,
+    "kv:date_of_birth": true,
+    "kv:email": true,
+    "kv:phone": true,
+    "kv:address": true,
+    "kv:course_applied": true,
+    "kv:city": true,
+    "kv:pin_code": true,
+    "checkbox": true
+   }
+  },
+  "form/clean_03.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:name": true,
+    "kv:email": true,
+    "kv:designation": true,
+    "kv:mobile": true,
+    "kv:joining_date": true,
+    "kv:department": true,
+    "checkbox": true
+   }
+  },
+  "form/mild_00.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:full_name": true,
+    "kv:fathers_name": true,
+    "kv:date_of_birth": true,
+    "kv:email": true,
+    "kv:phone": true,
+    "kv:address": true,
+    "kv:course_applied": true,
+    "kv:city": true,
+    "kv:pin_code": true,
+    "checkbox": true
+   }
+  },
+  "form/mild_01.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:name": true,
+    "kv:email": true,
+    "kv:designation": true,
+    "kv:mobile": true,
+    "kv:joining_date": true,
+    "kv:department": true,
+    "checkbox": true
+   }
+  },
+  "form/mild_02.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:full_name": true,
+    "kv:fathers_name": false,
+    "kv:date_of_birth": true,
+    "kv:email": true,
+    "kv:phone": true,
+    "kv:address": true,
+    "kv:course_applied": true,
+    "kv:city": true,
+    "kv:pin_code": true,
+    "checkbox": true
+   }
+  },
+  "form/hard_00.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.357,
+   "field_correct": {
+    "form_title": true,
+    "kv:name": true,
+    "kv:email": true,
+    "kv:designation": true,
+    "kv:mobile": true,
+    "kv:joining_date": true,
+    "kv:department": true,
+    "checkbox": false
+   }
+  },
+  "form/hard_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.977,
+   "field_correct": {
+    "form_title": true,
+    "kv:full_name": true,
+    "kv:fathers_name": true,
+    "kv:date_of_birth": true,
+    "kv:email": true,
+    "kv:phone": true,
+    "kv:address": true,
+    "kv:course_applied": true,
+    "kv:city": true,
+    "kv:pin_code": true,
+    "checkbox": false
+   }
+  },
+  "form/hard_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "form_title": true,
+    "kv:name": true,
+    "kv:email": true,
+    "kv:designation": true,
+    "kv:mobile": true,
+    "kv:joining_date": false,
+    "kv:department": false,
+    "checkbox": false
+   }
+  },
+  "resume/clean_00.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 1.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/clean_01.png": {
+   "status": "needs_review",
+   "ocr_agreement": 0.963,
+   "field_correct": {
+    "full_name": false,
+    "email": false,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 0.875,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/clean_02.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 1.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/clean_03.png": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 0.875,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/mild_00.jpg": {
+   "status": "success",
+   "ocr_agreement": 0.985,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 1.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/mild_01.jpg": {
+   "status": "success",
+   "ocr_agreement": 0.982,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 1.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/mild_02.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "full_name": true,
+    "email": true,
+    "phone": true,
+    "institution": true,
+    "graduation_year": true,
+    "skills_recall>=0.75": true,
+    "skills_recall": 1.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "resume/hard_00.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.619,
+   "field_correct": {
+    "full_name": false,
+    "email": false,
+    "phone": false,
+    "institution": false,
+    "graduation_year": true,
+    "skills_recall>=0.75": false,
+    "skills_recall": 0.0,
+    "companies_recall": 0.5,
+    "companies": false
+   }
+  },
+  "resume/hard_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.614,
+   "field_correct": {
+    "full_name": true,
+    "email": false,
+    "phone": true,
+    "institution": false,
+    "graduation_year": false,
+    "skills_recall>=0.75": false,
+    "skills_recall": 0.0,
+    "companies_recall": 0.0,
+    "companies": false
+   }
+  },
+  "resume/hard_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.69,
+   "field_correct": {
+    "full_name": true,
+    "email": false,
+    "phone": false,
+    "institution": true,
+    "graduation_year": false,
+    "skills_recall>=0.75": false,
+    "skills_recall": 0.0,
+    "companies_recall": 1.0,
+    "companies": true
+   }
+  },
+  "id_card/clean_00.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "dob": true,
+    "gender": true
+   }
+  },
+  "id_card/clean_01.png": {
+   "status": "success",
+   "ocr_agreement": 0.952,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "organization": false,
+    "designation_or_course": true,
+    "department": true,
+    "blood_group": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/clean_02.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "dob": true,
+    "organization": true,
+    "designation_or_course": true,
+    "blood_group": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/clean_03.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "organization": true,
+    "designation_or_course": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/mild_00.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "dob": true,
+    "gender": true
+   }
+  },
+  "id_card/mild_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.9,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "organization": true,
+    "designation_or_course": true,
+    "department": true,
+    "blood_group": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/mild_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.92,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "dob": true,
+    "organization": true,
+    "designation_or_course": true,
+    "blood_group": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/hard_00.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": true,
+    "organization": true,
+    "designation_or_course": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "id_card/hard_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.909,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": false,
+    "dob": true,
+    "gender": true
+   }
+  },
+  "id_card/hard_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "id_type": true,
+    "name": true,
+    "id_number": false,
+    "organization": true,
+    "designation_or_course": true,
+    "department": true,
+    "blood_group": true,
+    "phone": true,
+    "valid_until": true
+   }
+  },
+  "certificate/clean_00.png": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": true,
+    "subjects": false,
+    "subjects_recall": 0.8
+   }
+  },
+  "certificate/clean_01.png": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": true,
+    "subjects": false,
+    "subjects_recall": 0.8
+   }
+  },
+  "certificate/clean_02.png": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "institution_or_board": true,
+    "exam_or_degree": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "cgpa": true,
+    "issue_date": true
+   }
+  },
+  "certificate/clean_03.png": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": true,
+    "subjects": false,
+    "subjects_recall": 0.6
+   }
+  },
+  "certificate/mild_00.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": true,
+    "subjects": true,
+    "subjects_recall": 1.0
+   }
+  },
+  "certificate/mild_01.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "institution_or_board": true,
+    "exam_or_degree": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "cgpa": true,
+    "issue_date": true
+   }
+  },
+  "certificate/mild_02.jpg": {
+   "status": "success",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": true,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": true,
+    "subjects": true,
+    "subjects_recall": 1.0
+   }
+  },
+  "certificate/hard_00.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.942,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": false,
+    "institution_or_board": true,
+    "roll_number": false,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": false,
+    "subjects": false,
+    "subjects_recall": 0.8
+   }
+  },
+  "certificate/hard_01.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 1.0,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "institution_or_board": true,
+    "exam_or_degree": true,
+    "roll_number": false,
+    "registration_number": false,
+    "year_of_passing": true,
+    "cgpa": false,
+    "issue_date": false
+   }
+  },
+  "certificate/hard_02.jpg": {
+   "status": "needs_review",
+   "ocr_agreement": 0.902,
+   "field_correct": {
+    "certificate_type": true,
+    "holder_name": true,
+    "father_name": true,
+    "mother_name": true,
+    "institution_or_board": true,
+    "roll_number": false,
+    "registration_number": true,
+    "year_of_passing": true,
+    "marks_obtained": true,
+    "total_marks": true,
+    "percentage": true,
+    "result": true,
+    "issue_date": false,
+    "subjects": false,
+    "subjects_recall": 0.6
+   }
+  }
+ }
+}
