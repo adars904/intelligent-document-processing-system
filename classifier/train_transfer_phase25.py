@@ -9,7 +9,7 @@ from tensorflow.keras.models import Sequential
 from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau, ModelCheckpoint
 from tensorflow.keras.optimizers import Adam
 
-from data_pipeline import get_datasets
+from data_pipeline import get_datasets, CLASS_INDICES_PATH
 
 
 # ---- Phase 2.5: combined old + modern data ----
@@ -30,7 +30,7 @@ print(f"Will save to: {MODEL_PHASE1}, {MODEL_PHASE2}, {RESULTS_PATH}")
 df = pd.read_csv("/content/manifest.csv")
 train_df = df[df["split"] == "train"]
 
-with open("class_indices.json") as f:
+with open(CLASS_INDICES_PATH) as f:
     label_map = json.load(f)
 
 y_train = train_df["class_name"].map(label_map).values
