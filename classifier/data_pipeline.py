@@ -9,7 +9,8 @@ DATASET_ROOT = "/content/dataset/dataset"
 MANIFEST_PATH = "/content/manifest.csv"
 IMAGE_SIZE = (320, 320)
 BATCH_SIZE = 16
-CLASS_INDICES_PATH = "class_indices.json"
+# class_indices.json lives in <repo>/data/ regardless of where the script is launched from
+CLASS_INDICES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "class_indices.json")
 
 
 def _build_label_mapping(df: pd.DataFrame) -> dict:

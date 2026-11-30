@@ -17,6 +17,10 @@ from tensorflow.keras.layers import (
     Rescaling,
 )
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # find data_pipeline.py in classifier/
 from data_pipeline import get_datasets
 
 # ---- Config ----
