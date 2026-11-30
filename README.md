@@ -1,10 +1,41 @@
 # Document AI System — CNN Classification + OCR Extraction + Human Review
 
+[![CI](https://github.com/adars904/intelligent-document-processing-system/actions/workflows/ci.yml/badge.svg)](https://github.com/adars904/intelligent-document-processing-system/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-Phase%204%20of%209-orange)
+
 End-to-end document processing pipeline: classifies scanned documents into 5
 types, extracts structured fields via OCR, and routes low-confidence results
 to human review. Built as a placement portfolio project.
 
-**Timeline:** Sept 20 – 15 december, 2026 
+**Timeline:** Sept 20 – Dec 15, 2026
+
+## Repository layout
+
+```
+.
+├── doc_ai_extraction/        Phase 4: OCR extraction for all 5 classes
+│   ├── extraction/           extractors, router, shared OCR core, tests/
+│   └── eval/                 synthetic data generator, scoring script, final 50-document results
+├── docs/                     detailed write-ups (Phase 4 notes)
+├── notebooks/                learning notebook (OCR from scratch)
+├── results/                  CNN metrics, confusion matrices (Phases 1-2.6)
+├── train_transfer_phase25.py CURRENT model training (Phase 2.6, combined data)
+├── train.py, train_v2.py, train_transfer.py   earlier experiments, kept for reproducibility
+├── data_pipeline.py          tf.data input pipeline shared by the training scripts
+├── generate_manifest.py      builds manifest.csv from the dataset folder
+├── evaluate.py               CNN evaluation (per-class report + confusion matrix)
+├── requirements.txt          Python dependencies (Tesseract and Poppler are installed separately)
+└── LICENSE                   MIT
+```
+
+Quick start for extraction (no GPU, no trained model needed):
+
+```bash
+pip install -r requirements.txt && sudo apt-get install -y tesseract-ocr poppler-utils
+python doc_ai_extraction/extraction/router.py scan.pdf --cls invoice --no-raw
+```
 
 ---
 
@@ -325,7 +356,7 @@ attaches checks so wrong values are caught instead of passed on silently.
 ### What was built
 
 ```
-extraction/
+doc_ai_extraction/extraction/
 ├── docai_common.py           shared OCR wrapper (2 passes), label/value parser, Verhoeff checksum, unified result
 ├── invoice_extractor.py      GST and generic invoices
 ├── resume_extractor.py       single/two-column resumes, section detection
@@ -334,7 +365,7 @@ extraction/
 ├── form_extractor.py         generic key/value pairs + text checkboxes
 ├── router.py                 process_document(file, predicted_class)
 └── tests/test_extractors.py  12 text-level tests (no OCR needed)
-eval/
+doc_ai_extraction/eval/
 ├── gen_testdata.py           generates documents + ground truth in several layouts / quality levels
 └── evaluate.py               field-level scoring and review-quality metrics
 ```
@@ -386,7 +417,7 @@ Documents that are not one of the five classes are not extracted; the router ret
 
 ### Results
 
-All test documents were **generated** by `eval/gen_testdata.py` (several layouts per class, three quality levels:
+All test documents were **generated** by `doc_ai_extraction/eval/gen_testdata.py` (several layouts per class, three quality levels:
 clean / mild scan noise / heavily degraded) with known correct answers.
 
 **Final test — 50 documents never seen during development** (10 per class: 20 clean, 15 mild, 15 heavily degraded; run once, code frozen):
@@ -432,7 +463,7 @@ clean / mild scan noise / heavily degraded) with known correct answers.
 | 5 — Validation / confidence scoring | `field_details[*].confidence`, `warnings`, `ocr_confidence`, `ocr_agreement`; combine with the CNN's softmax probability into one score and set thresholds |
 | 6 — FastAPI + SQLite + audit log | `process_document(bytes, predicted_class, filename)`; store the envelope as JSON; log which extractor version produced it |
 | 7 — React dashboard | `needs_review` results form the review queue; `field_warnings` / `warnings` say what to check; raw text is returned for side-by-side view |
-| 8 — Testing / golden set | `tests/` and `eval/` are the starting point; replace synthetic documents with real ones |
+| 8 — Testing / golden set | `doc_ai_extraction/extraction/tests/` and `doc_ai_extraction/eval/` are the starting point; replace synthetic documents with real ones |
 | 9 — Integration | call the CNN, pass its class to `process_document`; add the async job queue |
 
 ---
@@ -464,12 +495,12 @@ python train_transfer_phase25.py
 python evaluate.py --model transfer_model_phase25.keras --tag transfer_phase25
 
 # 4. Phase 4 — extraction tests (no OCR needed)
-cd extraction && python -m pytest tests -q
+cd doc_ai_extraction/extraction && python -m pytest tests -q && cd ../..
 
 # 5. Phase 4 — extract one document
-python extraction/router.py scan.pdf --cls invoice --no-raw
+python doc_ai_extraction/extraction/router.py scan.pdf --cls invoice --no-raw
 
 # 6. Phase 4 — generate documents with answers and score them
-python eval/gen_testdata.py out 0 my-seed 4,3,3 && python eval/evaluate.py out
+python doc_ai_extraction/eval/gen_testdata.py out 0 my-seed 4,3,3 && python doc_ai_extraction/eval/evaluate.py out
 ```
 

@@ -3,7 +3,7 @@
 One OCR core, one result shape, one extractor per class, one router.
 
 ```
-extraction/
+doc_ai_extraction/extraction/
   docai_common.py          shared: OCR wrapper, label/value parser, Verhoeff, unified result, 2nd-pass cross-check
   invoice_extractor.py     (existing)  GST / generic invoices
   resume_extractor.py      (existing, small fixes: email repair + checks)
@@ -12,7 +12,7 @@ extraction/
   form_extractor.py        NEW  generic key-value + checkboxes
   router.py                NEW  process_document(file, predicted_class=<CNN output>)
   tests/test_extractors.py NEW  12 text-level tests (no OCR needed)
-eval/  gen_testdata.py (synthetic documents + ground truth), evaluate.py (field-level scoring)
+doc_ai_extraction/eval/  gen_testdata.py (synthetic documents + ground truth), evaluate.py (field-level scoring)
 ```
 
 ```python
@@ -76,6 +76,6 @@ Earlier development sets (120 docs, tuned on): 88.9 % field accuracy; baseline b
 ## Run
 ```bash
 pip install -r requirements.txt        # + tesseract-ocr, poppler
-cd extraction && python -m pytest tests -q
-python eval/gen_testdata.py out 0 my-seed 4,3,3 && python eval/evaluate.py out
+cd doc_ai_extraction/extraction && python -m pytest tests -q && cd ../..
+python doc_ai_extraction/eval/gen_testdata.py out 0 my-seed 4,3,3 && python doc_ai_extraction/eval/evaluate.py out
 ```

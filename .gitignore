@@ -22,3 +22,6 @@ results/resume_*.json
 # OS junk
 .DS_Store
 Thumbs.db
+# Test / eval output
+.pytest_cache/
+out/
