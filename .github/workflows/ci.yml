@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  extraction-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install numpy opencv-python-headless Pillow pytesseract pdf2image pytest
+      - name: Run text-level extraction tests
+        working-directory: doc_ai_extraction/extraction
+        run: python -m pytest tests -q
