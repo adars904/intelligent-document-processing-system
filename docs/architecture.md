@@ -2,33 +2,39 @@
 
 How a document moves through the Document AI System, and why each step exists.
 
+```mermaid
+flowchart LR
+    IN["<b>Input</b><br/>scan · PDF · photo"]
+    subgraph CLS["1 · Classifier"]
+        CNN["MobileNetV2 CNN<br/>5 classes"]
+    end
+    subgraph OCR["2 · OCR"]
+        PRE["OpenCV<br/>clean · deskew"] --> TES["Tesseract<br/>2 independent passes"]
+    end
+    subgraph RTR["3 · Router"]
+        ROU["Choose extractor<br/>cross-check class vs text"]
+    end
+    subgraph EXT["4 · Extractors"]
+        EX["Invoice · Résumé · ID card<br/>Certificate · Form"]
+    end
+    subgraph VAL["5 · Validation"]
+        CHK["Checksums · arithmetic<br/>OCR agreement · confidence"]
+    end
+    OUT{"<b>Status</b>"}
+    OK["success"]
+    REV["needs_review<br/>→ human check"]
+    FAIL["failed"]
+
+    IN --> CNN --> PRE
+    TES --> ROU --> EX --> CHK --> OUT
+    OUT --> OK
+    OUT --> REV
+    OUT --> FAIL
+    OK -.-> NEXT["API · dashboard<br/><i>planned</i>"]
+    REV -.-> NEXT
 ```
- scan / PDF / photo
-        │
-        ▼
- ┌──────────────────┐   class + confidence
- │ 1. Classifier    │──────────────────────┐
- │ MobileNetV2 CNN  │                      │
- └──────────────────┘                      │
-        │                                  ▼
-        ▼                          ┌────────────────┐
- ┌──────────────────┐  text + word │ 3. Router      │  picks the extractor, cross-checks
- │ 2. OCR (2 passes)│─────boxes───▶│ (extraction/)  │  the CNN label against OCR keywords
- │ OpenCV+Tesseract │              └────────────────┘
- └──────────────────┘                      │
-                                           ▼
-                              ┌──────────────────────────┐
-                              │ 4. Per-class extractor   │  fixed schema, label/value parsing,
-                              │ invoice · resume · ID    │  checksums, arithmetic checks
-                              │ certificate · form       │
-                              └──────────────────────────┘
-                                           │
-                                           ▼
-                    JSON result: fields + extraction_status
-                    (success | needs_review | failed)
-                                           │
-                       planned ─▶  5. confidence score ─▶ 6. API + database ─▶ 7. review dashboard
-```
+
+Dashed arrows are planned (not built yet): confidence scoring, API and review dashboard.
 
 ## Components
 
