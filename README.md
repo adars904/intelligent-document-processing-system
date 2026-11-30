@@ -4,7 +4,7 @@ End-to-end document processing pipeline: classifies scanned documents into 5
 types, extracts structured fields via OCR, and routes low-confidence results
 to human review. Built as a placement portfolio project.
 
-**Timeline:** Sept 20 – nov 10, 2026 (50days)
+**Timeline:** Sept 20 – 15 december, 2026 
 
 ---
 
@@ -15,12 +15,24 @@ to human review. Built as a placement portfolio project.
 - [x] **Phase 2.5 — Modern data collection** *(completed)*
 - [x] **Phase 2.6 — Combined retraining (old + modern)** *(completed)*
 - [x] **Phase 3 — OCR** *(completed)*
-- [ ] Phase 4 — Extraction
-- [ ] Phase 5 — Validation / confidence scoring
+- [x] **Phase 4 — Extraction (all 5 classes)** *(completed — validated on synthetic documents only, see below)*
+- [ ] Phase 5 — Validation / confidence scoring *(partly started inside Phase 4: per-field checks and a review status already exist; combining CNN confidence + extraction confidence into one score is still to do)*
 - [ ] Phase 6 — FastAPI + SQLite + model versioning + audit log
 - [ ] Phase 7 — React dashboard
 - [ ] Phase 8 — Testing + golden set + adversarial fixtures + Known Failure Modes doc
 - [ ] Phase 9 — Integration + docs + Future Work (async job queue)
+
+```
+scan / PDF ──► Phase 2.6 CNN ──► predicted class ──┐
+                                                    ▼
+              Phase 3 OCR (2 passes) ──► Phase 4 router ──► extractor for that class
+                                                    │
+                                                    ▼
+                    JSON: fields + extraction_status (success | needs_review | failed)
+                                                    │
+                                   Phases 5–7: confidence score → review queue → dashboard
+```
+
 ---
 
 ## Dataset
@@ -216,6 +228,10 @@ set, and to **0.98** on modern-only data.
 **Remaining limitation:** Form recall on modern data is 0.76 — some modern
 forms are misclassified as invoices due to overlapping layout structure.
 
+> **Why this matters for Phase 4:** the CNN is only ~89 % accurate, so the label it
+> predicts can be wrong. The Phase 4 router therefore cross-checks the predicted class
+> against keywords found in the OCR text instead of trusting it blindly.
+
 ### Model artifacts
 
 | Artifact | Location |
@@ -225,7 +241,8 @@ forms are misclassified as invoices due to overlapping layout structure.
 | Classification report | `results/classification_report_transfer_phase25.json` |
 | Confusion matrix | `results/confusion_matrix_transfer_phase25.png` |
 
----  
+---
+
 ## Phase 3 — OCR ✅ Complete
 
 **Goal:** Convert document images and PDF pages into OCR text, inspect detected words and their positions/confidence, and prepare the text for downstream field extraction.
@@ -236,15 +253,15 @@ forms are misclassified as invoices due to overlapping layout structure.
 
 ### What we learned and tested
 
-| Area                              | Topics covered                                                                                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| OpenCV image basics               | Image shape `(height, width, channels)`, pixels, RGB/BGR channels, loading and displaying images, grayscale conversion                                       |
-| Image preprocessing               | Thresholding, adaptive thresholding, Gaussian blur basics, resizing, and comparing preprocessing results                                                     |
-| Tesseract OCR                     | Installing/importing `pytesseract`, `image_to_string()`, understanding OCR output, and PSM 6, 7 and 8                                                        |
+| Area | Topics covered |
+|---|---|
+| OpenCV image basics | Image shape `(height, width, channels)`, pixels, RGB/BGR channels, loading and displaying images, grayscale conversion |
+| Image preprocessing | Thresholding, adaptive thresholding, Gaussian blur basics, resizing, and comparing preprocessing results |
+| Tesseract OCR | Installing/importing `pytesseract`, `image_to_string()`, understanding OCR output, and PSM 6, 7 and 8 |
 | OCR bounding boxes and confidence | `image_to_data()`, word text, `left`, `top`, `width`, `height`, confidence scores, looping through detected words, and drawing boxes using `cv2.rectangle()` |
-| Blurry-document testing           | Comparing original, grayscale and adaptive-threshold images; testing resizing; understanding preprocessing limitations                                       |
-| PDF-to-image conversion           | Using `pdf2image`, converting PDF pages to images, and passing a converted page to Tesseract                                                                 |
-| OCR text cleaning                 | Removing surrounding whitespace, normalising whitespace, cleaning unwanted characters with regex, and understanding why line breaks matter for extraction    |
+| Blurry-document testing | Comparing original, grayscale and adaptive-threshold images; testing resizing; understanding preprocessing limitations |
+| PDF-to-image conversion | Using `pdf2image`, converting PDF pages to images, and passing a converted page to Tesseract |
+| OCR text cleaning | Removing surrounding whitespace, normalising whitespace, cleaning unwanted characters with regex, and understanding why line breaks matter for extraction |
 
 ### Key concepts learned
 
@@ -273,56 +290,164 @@ A real multi-page invoice PDF was converted into page images using `pdf2image`. 
 
 The OCR text contained invoice details and line items, but table columns were sometimes flattened or merged. This showed why extracting structured fields from invoice OCR requires additional rules and validation.
 
-### Decisions carried forward
+### Decisions carried forward — and what Phase 4 did with each
 
-| Decision                                                                            | Relevant phase           |
-| ----------------------------------------------------------------------------------- | ------------------------ |
-| Use OCR text as the input to field extraction                                       | Phase 4                  |
-| Use `image_to_data()` when word positions and OCR confidence are needed             | Phases 4–5               |
-| Preserve useful line breaks and field labels during text cleaning                   | Phase 4                  |
-| Convert PDF pages to images before running Tesseract                                | OCR pipeline integration |
-| Flag empty or potentially unreliable OCR output for human review                    | Phases 5–7               |
-| Test OCR configuration against a varied document set before choosing final settings | Testing and integration  |
+| Decision from Phase 3 | Relevant phase | Status after Phase 4 |
+|---|---|---|
+| Use OCR text as the input to field extraction | Phase 4 | ✅ Done. Text is rebuilt from word boxes so each visual row is one line and column gaps are kept. |
+| Use `image_to_data()` when word positions and OCR confidence are needed | Phases 4–5 | ✅ Done. Word boxes build the layout text; per-word confidence is checked for every extracted value. |
+| Preserve useful line breaks and field labels during text cleaning | Phase 4 | ✅ Done. Label/value pairing depends on it (same row, value on next row, or column-aligned). |
+| Convert PDF pages to images before running Tesseract | OCR pipeline integration | ✅ Done. 300 DPI, page by page. Resume extractor falls back to PyMuPDF if Poppler is missing. |
+| Flag empty or potentially unreliable OCR output for human review | Phases 5–7 | ✅ Started in Phase 4: every result has `extraction_status` and `warnings`. Phases 5–7 still need to build the score, queue and UI on top. |
+| Test OCR configuration against a varied document set before choosing final settings | Testing and integration | ⚠️ Partly. Tested on 270 generated documents in three quality levels. **Not yet tested on real scans** (Phase 8). |
 
-### Known limitations
+### Known limitations (Phase 3 findings)
 
 - Severely blurred or low-resolution images can produce empty or incorrect OCR text.
 - Logos, decorative fonts and unusual layouts may be recognised incorrectly.
 - Invoice tables may be flattened, causing columns and values to lose their original relationships.
+  *(Phase 4 reads header fields and totals; it does not extract line-item tables.)*
 - OCR recognition errors can affect downstream extraction.
 - OCR confidence does not guarantee correctness.
+  *(Phase 4 adds a second, independent OCR pass because of this — see below.)*
 - PDF conversion and OCR need to be handled page by page for multi-page documents.
 - The experiments so far do not establish reliable OCR performance across every document type, language or scan quality.
 
-### Next — Phase 4: Rule-Based Field Extraction
+---
 
-**Status: In progress.**
+## Phase 4 — Extraction ✅ Complete
 
-We have started applying regex rules to real invoice OCR text. The initial target fields include:
+**Goal:** turn OCR text into a **fixed set of fields per document class**, and say how much each result can be trusted.
 
-- Invoice number
-- Invoice date and order date
-- Seller name and GSTIN
-- Customer details where available
-- Subtotal, tax, shipping and total amount
-- Email and phone number where available
+Phase 3 produced text. Phase 4 decides what the text *means* (which number is the total, which line is the name) and
+attaches checks so wrong values are caught instead of passed on silently.
 
-The first rules are prototypes, not a fully validated extractor. The real invoice example demonstrated that OCR text can contain inconsistent labels, repeated values and scrambled table data.
+### What was built
 
-**Next steps:**
+```
+extraction/
+├── docai_common.py           shared OCR wrapper (2 passes), label/value parser, Verhoeff checksum, unified result
+├── invoice_extractor.py      GST and generic invoices
+├── resume_extractor.py       single/two-column resumes, section detection
+├── id_card_extractor.py      aadhaar | employee | student | company | other
+├── certificate_extractor.py  10th/12th marksheet | degree certificate | marksheet | other
+├── form_extractor.py         generic key/value pairs + text checkboxes
+├── router.py                 process_document(file, predicted_class)
+└── tests/test_extractors.py  12 text-level tests (no OCR needed)
+eval/
+├── gen_testdata.py           generates documents + ground truth in several layouts / quality levels
+└── evaluate.py               field-level scoring and review-quality metrics
+```
 
-1. Improve and test regex patterns against the actual OCR text.
-2. Handle missing fields and multiple possible label formats.
-3. Verify extracted values instead of assuming every regex match is correct.
-4. Document the limitations of rule-based extraction.
-5. Extend the extraction rules to other document types after invoice extraction is tested.
+### How to use it
 
+```python
+from router import process_document
+
+result = process_document("scan.pdf", predicted_class="invoice")   # predicted_class = CNN output
+result = process_document(upload_bytes, predicted_class="id_card", filename="card.jpg")   # FastAPI-style
+```
+
+Every class returns the **same envelope**:
+
+| Key | Meaning |
+|---|---|
+| `document_type` | invoice / resume / id_card / certificate / form |
+| `extraction_status` | `success` (no automatic check failed), `needs_review`, or `failed` |
+| `fields` | the fixed schema for that class (`null` when not found) |
+| `field_details` | per field: confidence, evidence, flags |
+| `missing_required_fields`, `warnings`, `field_warnings` | what a reviewer should look at |
+| `ocr_confidence`, `ocr_agreement` | scan-quality signals |
+
+`success` means *no check failed*. It does **not** guarantee the values are correct.
+
+### Fixed schemas
+
+| Class | Fields |
+|---|---|
+| id_card | id_type, name, id_number, dob, gender, address, phone, email, organization, designation_or_course, department, blood_group, valid_until |
+| certificate | certificate_type, holder_name, father_name, mother_name, institution_or_board, exam_or_degree, roll_number, registration_number, year_of_passing, marks_obtained, total_marks, percentage, cgpa, result, division_or_grade, issue_date, subjects[] |
+| form | form_title, key_values[{label, key, value, type, normalized, verified}], checkboxes[], emails[], phones[], dates[], filled_count, empty_count |
+| invoice | invoice_number, invoice_date, due_date, po_number, subtotal, tax, total, gstin, pan, email, phone, vendor_name, currency |
+| resume | personal_information, education, skills, experience, projects, certifications, achievements, internships |
+
+Aadhaar numbers are **masked** by default (`XXXX XXXX 1234`) because they are sensitive personal data.
+Documents that are not one of the five classes are not extracted; the router returns `needs_review` with the raw text.
+
+### How wrong values are caught (feeds Phases 5–7)
+
+1. **Checksums and arithmetic** — Aadhaar (Verhoeff), GSTIN, PAN; subtotal + tax = total; subject marks add up to the total; percentage = obtained / total.
+2. **Second OCR pass** — the page is read again with different preprocessing; a value is flagged if the second reading is *similar but different* (e.g. `rohan` vs `tohan`).
+3. **Per-word confidence** — each extracted value's words must have Tesseract confidence ≥ 70.
+4. **Document stability** — if fewer than 86 % of the words are confirmed by the second pass (`ocr_agreement`), the whole document goes to review. The 0.86 cut-off was set from the development data.
+5. **Class cross-check** — the CNN's label is compared with keywords in the OCR text (`classifier_text_mismatch`).
+6. **Safe repairs, always reported** — GSTIN check character recomputed from the first 14 characters; Aadhaar `$`→`5`; label typos (`Oue Date`); resume emails split by a space; one-letter email slips corrected from the person's own name.
+7. **Critical vs optional fields** — problems on critical fields (e.g. name, ID number) block `success`; problems on optional fields (e.g. organisation on a coloured header) are listed in `field_warnings` only.
+
+### Results
+
+All test documents were **generated** by `eval/gen_testdata.py` (several layouts per class, three quality levels:
+clean / mild scan noise / heavily degraded) with known correct answers.
+
+**Final test — 50 documents never seen during development** (10 per class: 20 clean, 15 mild, 15 heavily degraded; run once, code frozen):
+
+| Measure | Result |
+|---|---|
+| Field accuracy | **89.5 %** (393 / 439 fields) |
+| Documents with every field correct | **28 / 50 = 56 %** — clean 15/20, mild 12/15, heavily degraded 1/15 |
+| Documents auto-accepted (`success`) | 27 |
+| …of those, containing a wrong value | 2 / 27 (7 %) |
+| Wrong documents sent to review | 20 / 22 |
+| Correct documents auto-accepted | 25 / 28 |
+
+| Class | Field accuracy | Fully correct docs | Wrong but marked `success` |
+|---|---|---|---|
+| id_card | 95.9 % | 7 / 10 | 1 / 6 |
+| form | 93.7 % | 6 / 10 | 1 / 7 |
+| invoice | 89.4 % | 5 / 10 | 0 / 5 |
+| certificate | 88.8 % | 4 / 10 | 0 / 4 |
+| resume | 75.7 % | 6 / 10 | 0 / 5 |
+
+**Development sets** (used for debugging, so optimistic): field accuracy rose from 84.5 % (first run) to about 89 % after fixes.
+
+> **Read this honestly.** The documents are synthetic and the generator was written together with the extractors,
+> so real scans will score lower. These numbers show that the pipeline runs and that the review safety-net works.
+> They are **not** a measure of real-world accuracy. Re-measure on real scans (Phase 8) before quoting them.
+
+### Known failure modes (starting point for the Phase 8 document)
+
+- **Heavily degraded scans** (blur + low resolution + noise + skew): about 7 % fully correct. OCR loses label lines or single characters. They are now sent to review instead of guessed.
+- **Single-character substitutions in numbers/names** (`I`/`l`, `5`/`3`) can pass if both OCR passes make the same mistake. In the final test, a subject-mark digit was misread on 3 of 4 clean marksheets; the marks-total check caught all three.
+- **Labels not read at all**: the field is `null`; optional fields do not block `success` (e.g. blood group).
+- **Coloured header text** (organisation name on a blue band): improved by inverting dark regions, still sometimes garbled; flagged `organization_text_looks_garbled`.
+- **Forms**: only text check-boxes (`[X]`, `☑`) are detected, not drawn boxes. Label/value pairing needs a colon, a dotted leader or a wide gap.
+- **Resumes**: layout-dependent; email repair works only against the person's own name.
+- **Invoices**: header fields and totals only — line-item tables are not extracted.
+- **English only** was tested. Tesseract's Hindi pack exists but is not wired in.
+
+### How Phase 4 connects to the next phases
+
+| Next phase | What it uses from Phase 4 |
+|---|---|
+| 5 — Validation / confidence scoring | `field_details[*].confidence`, `warnings`, `ocr_confidence`, `ocr_agreement`; combine with the CNN's softmax probability into one score and set thresholds |
+| 6 — FastAPI + SQLite + audit log | `process_document(bytes, predicted_class, filename)`; store the envelope as JSON; log which extractor version produced it |
+| 7 — React dashboard | `needs_review` results form the review queue; `field_warnings` / `warnings` say what to check; raw text is returned for side-by-side view |
+| 8 — Testing / golden set | `tests/` and `eval/` are the starting point; replace synthetic documents with real ones |
+| 9 — Integration | call the CNN, pass its class to `process_document`; add the async job queue |
+
+---
 
 ## Requirements
 
 ```bash
-pip install tensorflow pandas scikit-learn matplotlib
+pip install -r requirements.txt        # numpy, opencv, pytesseract, pdf2image, FastAPI, pandas, pytest, ...
+# TensorFlow/Keras is already installed for the CNN; uncomment it in requirements.txt on a fresh machine.
 ```
+
+Not installable with pip (install separately):
+- **Tesseract OCR** — Windows: UB-Mannheim build, then `setx TESSERACT_CMD "C:\Program Files\Tesseract-OCR\tesseract.exe"` if not auto-detected.
+- **Poppler** (for PDF input) — Windows: unzip and `setx POPPLER_PATH "C:\poppler\Library\bin"`.
+- Linux / Colab: `apt-get install -y tesseract-ocr poppler-utils`
 
 ---
 
@@ -335,6 +460,16 @@ python generate_manifest.py --dataset-root dataset --out manifest.csv
 # 2. Train (Phase 2.6 combined)
 python train_transfer_phase25.py
 
-# 3. Evaluate
+# 3. Evaluate the CNN
 python evaluate.py --model transfer_model_phase25.keras --tag transfer_phase25
+
+# 4. Phase 4 — extraction tests (no OCR needed)
+cd extraction && python -m pytest tests -q
+
+# 5. Phase 4 — extract one document
+python extraction/router.py scan.pdf --cls invoice --no-raw
+
+# 6. Phase 4 — generate documents with answers and score them
+python eval/gen_testdata.py out 0 my-seed 4,3,3 && python eval/evaluate.py out
 ```
+
