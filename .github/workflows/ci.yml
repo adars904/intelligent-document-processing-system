@@ -17,5 +17,5 @@ jobs:
       - name: Install dependencies
         run: pip install numpy opencv-python-headless Pillow pytesseract pdf2image pytest
       - name: Run text-level extraction tests
-        working-directory: doc_ai_extraction/extraction
+        working-directory: extraction
         run: python -m pytest tests -q
