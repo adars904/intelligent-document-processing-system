@@ -1,0 +1,210 @@
+"""Tests for the API.
+
+The slow parts (the CNN and the OCR) are replaced by tiny fake functions, so
+these tests run in a second and need no model, no Tesseract and no MySQL.
+The database is a throw-away SQLite database that lives only in memory.
+"""
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from api import config, service
+from api.database import Base, get_db
+from api.main import app
+
+
+# ---------------------------------------------------------------- fake pieces
+
+def fake_classify(path):
+    """Pretend the CNN looked at the picture and said 'invoice'."""
+    return "invoice", 0.93
+
+
+def fake_process_document(path, predicted_class=None, filename=None, mask_aadhaar=True):
+    """Pretend the OCR and extraction ran. Returns a result like the real one."""
+    if predicted_class == "id_card":
+        fields = {"name": "Isha Kulkarni", "id_number": "XXXX XXXX 6599"}
+        return {"document_type": "id_card", "extraction_status": "success", "fields": fields,
+                "warnings": [], "missing_required_fields": [], "ocr_confidence": 96.0, "ocr_agreement": 0.99}
+
+    fields = {"invoice_number": "INV-1", "gstin": "07BNDCS7688P1ZK", "total": 1000.0}
+    return {"document_type": "invoice", "extraction_status": "needs_review", "fields": fields,
+            "warnings": ["gstin:ocr_disagreement"], "missing_required_fields": [],
+            "ocr_confidence": 94.1, "ocr_agreement": 0.976}
+
+
+def make_test_png(colour="white"):
+    """A tiny but real PNG picture, as bytes. A different colour gives a different file."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (20, 20), colour).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- test setup
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """A test client wired to an in-memory database and the fake pipeline."""
+    test_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=test_engine)
+    TestSession = sessionmaker(bind=test_engine, autoflush=False)
+
+    def override_get_db():
+        db = TestSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    monkeypatch.setattr(service, "classify", fake_classify)
+    monkeypatch.setattr(service, "process_document", fake_process_document)
+    monkeypatch.setattr(config, "UPLOAD_DIR", tmp_path)
+
+    yield TestClient(app)
+
+    app.dependency_overrides.clear()
+
+
+def upload(client, colour="white", filename="invoice.png", **extra):
+    """Helper: upload a small PNG and return the reply."""
+    files = {"file": (filename, make_test_png(colour), "image/png")}
+    return client.post("/process", files=files, data=extra)
+
+
+# ---------------------------------------------------------------- tests
+
+def test_health(client):
+    reply = client.get("/health")
+    assert reply.status_code == 200
+    assert reply.json()["database_ok"] is True
+
+
+def test_upload_returns_extracted_fields(client):
+    reply = upload(client)
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["document_type"] == "invoice"
+    assert body["status"] == "needs_review"
+    assert body["fields"]["gstin"] == "07BNDCS7688P1ZK"
+    assert body["classifier_label"] == "invoice"
+    assert body["already_uploaded"] is False
+
+
+def test_same_file_twice_returns_the_saved_result(client):
+    first = upload(client).json()
+    second = upload(client).json()
+    assert second["id"] == first["id"]
+    assert second["already_uploaded"] is True
+    assert client.get("/documents").json()["total"] == 1
+
+
+def test_document_type_can_be_given_by_the_caller(client):
+    body = upload(client, colour="red", document_type="id_card").json()
+    assert body["document_type"] == "id_card"
+    assert body["status"] == "success"
+
+
+def test_wrong_document_type_is_rejected(client):
+    reply = upload(client, document_type="contract")
+    assert reply.status_code == 400
+
+
+def test_wrong_file_type_is_rejected(client):
+    files = {"file": ("notes.txt", b"hello", "text/plain")}
+    reply = client.post("/process", files=files)
+    assert reply.status_code == 400
+
+
+def test_empty_file_is_rejected(client):
+    files = {"file": ("empty.png", b"", "image/png")}
+    reply = client.post("/process", files=files)
+    assert reply.status_code == 400
+
+
+def test_renamed_file_is_rejected(client):
+    # A text file that was renamed to .png
+    files = {"file": ("fake.png", b"this is not a picture", "image/png")}
+    reply = client.post("/process", files=files)
+    assert reply.status_code == 400
+
+
+def test_list_and_filter_documents(client):
+    upload(client, colour="white")                                    # needs_review
+    upload(client, colour="red", document_type="id_card")             # success
+
+    everything = client.get("/documents").json()
+    assert everything["total"] == 2
+
+    only_success = client.get("/documents", params={"status": "success"}).json()
+    assert only_success["total"] == 1
+    assert only_success["items"][0]["document_type"] == "id_card"
+
+
+def test_get_one_document_and_missing_document(client):
+    document_id = upload(client).json()["id"]
+    assert client.get("/documents/" + str(document_id)).status_code == 200
+    assert client.get("/documents/9999").status_code == 404
+
+
+def test_edit_changes_field_and_writes_audit_log(client):
+    document_id = upload(client).json()["id"]
+
+    reply = client.patch(
+        "/documents/" + str(document_id),
+        json={"fields": {"gstin": "07BNDCS7688P1ZL"}, "changed_by": "reviewer1"},
+    )
+    assert reply.status_code == 200
+    assert reply.json()["fields"]["gstin"] == "07BNDCS7688P1ZL"
+
+    history = client.get("/documents/" + str(document_id) + "/history").json()
+    assert history[0]["action"] == "upload"
+    assert history[1]["action"] == "edit"
+    assert history[1]["field_name"] == "gstin"
+    assert history[1]["old_value"] == "07BNDCS7688P1ZK"
+    assert history[1]["new_value"] == "07BNDCS7688P1ZL"
+    assert history[1]["changed_by"] == "reviewer1"
+
+
+def test_editing_with_the_same_value_writes_nothing(client):
+    document_id = upload(client).json()["id"]
+    client.patch("/documents/" + str(document_id), json={"fields": {"gstin": "07BNDCS7688P1ZK"}})
+    history = client.get("/documents/" + str(document_id) + "/history").json()
+    assert len(history) == 1   # only the upload line
+
+
+def test_editing_an_unknown_field_is_rejected(client):
+    document_id = upload(client).json()["id"]
+    reply = client.patch("/documents/" + str(document_id), json={"fields": {"colour": "blue"}})
+    assert reply.status_code == 400
+
+
+def test_a_typed_aadhaar_number_is_masked(client):
+    document_id = upload(client, colour="red", document_type="id_card").json()["id"]
+    reply = client.patch(
+        "/documents/" + str(document_id),
+        json={"fields": {"id_number": "1234 5678 9012"}},
+    )
+    assert reply.json()["fields"]["id_number"] == "XXXX XXXX 9012"
+
+
+def test_review_queue_and_approve(client):
+    document_id = upload(client).json()["id"]                          # needs_review
+    upload(client, colour="red", document_type="id_card")              # success, never queued
+
+    queue = client.get("/review-queue").json()
+    assert queue["total"] == 1
+    assert queue["items"][0]["id"] == document_id
+
+    approved = client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "reviewer1"})
+    assert approved.status_code == 200
+    assert approved.json()["reviewed"] is True
+
+    assert client.get("/review-queue").json()["total"] == 0
+    history = client.get("/documents/" + str(document_id) + "/history").json()
+    assert history[-1]["action"] == "approve"

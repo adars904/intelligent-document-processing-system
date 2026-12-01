@@ -25,3 +25,8 @@ Thumbs.db
 # Test / eval output
 .pytest_cache/
 out/
+
+# API runtime files
+uploads/
+docai.db
+.env

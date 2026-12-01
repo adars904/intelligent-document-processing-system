@@ -17,6 +17,9 @@ fastapi>=0.110
 uvicorn[standard]>=0.29
 python-multipart>=0.0.9     # required for file uploads
 pydantic>=2.0
+sqlalchemy>=2.0            # database layer
+pymysql>=1.1               # MySQL driver
+cryptography>=42           # needed by PyMySQL for MySQL 8 logins
 
 # ---- Notebooks, data handling, reports (training / evaluation / confusion matrices) ----
 jupyter>=1.0
