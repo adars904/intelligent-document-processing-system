@@ -31,3 +31,6 @@ ALLOWED_EXTENSIONS = [".pdf", ".png", ".jpg", ".jpeg"]
 
 # The five document types the system understands.
 DOCUMENT_TYPES = ["invoice", "form", "resume", "id_card", "certificate"]
+
+# The web page that talks to this API
+FRONTEND_DIR = REPO_ROOT / "frontend"

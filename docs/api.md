@@ -27,6 +27,24 @@ The trained model must be at `models/transfer_model_phase25.keras`
 (it is not stored in git). Without it the API still runs; the document type is
 then guessed from the OCR text and a warning is added.
 
+## Web app
+
+The API also serves a web app, so there is nothing else to install or start.
+After `uvicorn api.main:app --reload`, open <http://127.0.0.1:8000/> (it redirects to `/app/`).
+
+| Screen | Address | What it does |
+|---|---|---|
+| Overview | `/app/#/` | Explains the product (public page) |
+| Home | `/app/#/home` | Totals, charts, recent documents |
+| Upload documents | `/app/#/upload` | Choose a type or leave it on automatic, add files, see each file's result |
+| Needs attention | `/app/#/attention` | Documents waiting for a person, with a plain-English reason |
+| Check a document | `/app/#/check/<id>` | Original on the left, details on the right; doubtful details in amber; confirm and save |
+
+The web app is plain HTML, CSS and JavaScript in the `frontend/` folder (no build step).
+Each file has one job: `api.js` talks to the API, `text.js` turns warnings into plain English,
+and there is one file per screen. The "Working as" box (top right) is saved in the browser and
+written to the audit log as `uploaded_by` / `changed_by`.
+
 ## Database
 
 By default the API uses a local SQLite file (`docai.db`), so it runs with no setup.
@@ -64,6 +82,8 @@ The tables are created on start. The connection string is never stored in the co
 | PATCH | `/documents/{id}` | Correct fields: `{"fields": {...}, "changed_by": "name"}` |
 | POST | `/documents/{id}/approve` | Mark as checked: `{"approved_by": "name"}` |
 | GET | `/review-queue` | Documents that are not `success` and not yet approved |
+| GET | `/documents/{id}/file` | The original uploaded file (used by the web app) |
+| GET | `/stats` | Counts for the dashboard: totals, per type, waiting for a check |
 | GET | `/health` | API, database and model-file status |
 
 ```bash
@@ -84,6 +104,7 @@ curl -X PATCH http://127.0.0.1:8000/documents/1 \
 
 ## Limitations
 
+- The web app cannot yet change a document's type (for example when the CNN guessed wrong), and it does not draw a box on the original where a detail was found, because the API does not return coordinates yet.
 - No login yet. `uploaded_by` and `changed_by` are free text, so they are not proof of identity. Roles and sign-in are the next step.
 - Processing is synchronous: one upload takes about 3–13 seconds. A job queue is planned.
 - The classifier was trained on its own dataset. On documents from a different generator it was much weaker (5 of 15 correct in a quick check), and the mismatch warning caught every wrong one. Real-scan accuracy is not yet measured.

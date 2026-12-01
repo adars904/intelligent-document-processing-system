@@ -191,7 +191,7 @@ print(result["extraction_status"], result["fields"])
 **Run the API** (details, MySQL setup and examples: [docs/api.md](docs/api.md)):
 
 ```bash
-uvicorn api.main:app --reload        # then open http://127.0.0.1:8000/docs
+uvicorn api.main:app --reload        # web app: http://127.0.0.1:8000/   API docs: http://127.0.0.1:8000/docs
 ```
 
 **Run the tests:** `cd extraction && python -m pytest tests -q` and `python -m pytest api/tests -q`
@@ -208,6 +208,7 @@ Windows setup, training and evaluation commands: [docs/development.md](docs/deve
 │   └── experiments/       earlier models, kept for reproducibility
 ├── extraction/            OCR core, per-class extractors, router, tests/
 ├── api/                   FastAPI service: upload, database, review, audit log, tests/
+├── frontend/              web app (plain HTML/CSS/JS) served by the API at /app/
 ├── evaluation/            synthetic document generator, scoring, final 50-document results
 ├── data/                  dataset manifest and class index
 ├── results/               classifier metrics and confusion matrices

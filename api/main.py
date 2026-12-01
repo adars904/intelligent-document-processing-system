@@ -7,10 +7,13 @@ Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
 The endpoints are ordinary functions. FastAPI runs each of them in its own
 thread, so a slow OCR job does not block other requests.
 """
+import os
 from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -115,11 +118,51 @@ def get_document(document_id: int, db: Session = Depends(get_db)):
     return get_document_or_404(db, document_id)
 
 
+@app.get("/documents/{document_id}/file")
+def get_document_file(document_id: int, db: Session = Depends(get_db)):
+    """The original uploaded file, so a reviewer can see it next to the extracted fields."""
+    document = get_document_or_404(db, document_id)
+    if not os.path.exists(document.file_path):
+        raise HTTPException(status_code=404, detail="The original file is no longer on disk.")
+    return FileResponse(document.file_path)
+
+
 @app.get("/documents/{document_id}/history", response_model=list[AuditOut])
 def get_document_history(document_id: int, db: Session = Depends(get_db)):
     """Every change made to this document: who, what, old value, new value."""
     get_document_or_404(db, document_id)
     return service.get_history(db, document_id)
+
+
+# ---------------------------------------------------------------- numbers for the dashboard
+
+def count_waiting(db, document_type=None):
+    """How many documents wait for a person. Optionally only one document type."""
+    query = db.query(Document).filter(Document.status != "success", Document.reviewed == False)  # noqa: E712
+    if document_type is not None:
+        query = query.filter(Document.document_type == document_type)
+    return query.count()
+
+
+@app.get("/stats")
+def get_stats(db: Session = Depends(get_db)):
+    """Counts used by the dashboard: totals, per document type, and how many need a check."""
+    total = db.query(Document).count()
+    needs_check = count_waiting(db)
+
+    by_type = {}
+    needs_check_by_type = {}
+    for document_type in config.DOCUMENT_TYPES:
+        by_type[document_type] = db.query(Document).filter(Document.document_type == document_type).count()
+        needs_check_by_type[document_type] = count_waiting(db, document_type)
+
+    return {
+        "total": total,
+        "ready": total - needs_check,
+        "needs_check": needs_check,
+        "by_type": by_type,
+        "needs_check_by_type": needs_check_by_type,
+    }
 
 
 # ---------------------------------------------------------------- checking by a person
@@ -152,3 +195,17 @@ def approve_document(document_id: int, request: ApproveRequest, db: Session = De
     """A person confirms the document is correct. It leaves the review queue."""
     document = get_document_or_404(db, document_id)
     return service.approve_document(db, document, request.approved_by)
+
+
+# ---------------------------------------------------------------- the web page
+
+@app.get("/", include_in_schema=False)
+def home():
+    """Opening the plain address sends the person to the web page."""
+    return RedirectResponse(url="/app/")
+
+
+# The web page (HTML, CSS and JavaScript) lives in the frontend/ folder.
+# It is added last so it never hides the API paths above.
+if config.FRONTEND_DIR.exists():
+    app.mount("/app", StaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")

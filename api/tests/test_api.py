@@ -208,3 +208,48 @@ def test_review_queue_and_approve(client):
     assert client.get("/review-queue").json()["total"] == 0
     history = client.get("/documents/" + str(document_id) + "/history").json()
     assert history[-1]["action"] == "approve"
+
+
+def test_original_file_can_be_downloaded(client):
+    document_id = upload(client).json()["id"]
+    reply = client.get("/documents/" + str(document_id) + "/file")
+    assert reply.status_code == 200
+    assert reply.content.startswith(b"\x89PNG")
+    assert client.get("/documents/9999/file").status_code == 404
+
+
+def test_home_page_redirects_to_the_web_page(client):
+    reply = client.get("/", follow_redirects=False)
+    assert reply.status_code in (302, 307)
+    assert reply.headers["location"] == "/app/"
+
+
+def test_stats_counts(client):
+    empty = client.get("/stats").json()
+    assert empty["total"] == 0
+
+    upload(client, colour="white")                                    # needs_review
+    upload(client, colour="red", document_type="id_card")             # success
+
+    stats = client.get("/stats").json()
+    assert stats["total"] == 2
+    assert stats["needs_check"] == 1
+    assert stats["ready"] == 1
+    assert stats["by_type"]["invoice"] == 1
+    assert stats["by_type"]["id_card"] == 1
+    assert stats["needs_check_by_type"]["invoice"] == 1
+    assert stats["needs_check_by_type"]["id_card"] == 0
+
+
+def test_stats_ready_grows_after_approval(client):
+    document_id = upload(client).json()["id"]
+    client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "me"})
+    stats = client.get("/stats").json()
+    assert stats["needs_check"] == 0
+    assert stats["ready"] == 1
+
+
+def test_home_page_redirects_to_the_app(client):
+    reply = client.get("/", follow_redirects=False)
+    assert reply.status_code in (302, 307)
+    assert reply.headers["location"] == "/app/"
