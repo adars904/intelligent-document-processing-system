@@ -1,0 +1,154 @@
+"""The Document AI web API.
+
+Run it from the repository folder with:
+    uvicorn api.main:app --reload
+Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+
+The endpoints are ordinary functions. FastAPI runs each of them in its own
+thread, so a slow OCR job does not block other requests.
+"""
+from contextlib import asynccontextmanager
+from typing import Optional
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from api import classifier, config, service
+from api.database import create_tables, get_db
+from api.models import Document
+from api.schemas import (ApproveRequest, AuditOut, DocumentList, DocumentOut,
+                         EditRequest, UploadResult)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    """Runs once when the server starts: make sure the tables exist."""
+    create_tables()
+    yield
+
+
+app = FastAPI(title="Document AI API", version="0.1.0", lifespan=lifespan)
+
+
+def get_document_or_404(db, document_id):
+    """Find a document by id, or answer 'not found'."""
+    document = db.query(Document).filter(Document.id == document_id).first()
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return document
+
+
+# ---------------------------------------------------------------- health
+
+@app.get("/health")
+def health(db: Session = Depends(get_db)):
+    """Is the API running, can it reach the database, and is the model file there?"""
+    try:
+        db.execute(text("SELECT 1"))
+        database_ok = True
+    except Exception:
+        database_ok = False
+
+    return {
+        "status": "ok" if database_ok else "database_unreachable",
+        "database_ok": database_ok,
+        "model_found": classifier.model_exists(),
+    }
+
+
+# ---------------------------------------------------------------- upload and process
+
+@app.post("/process", response_model=UploadResult)
+def process(
+    file: UploadFile = File(...),
+    uploaded_by: str = Form("unknown"),
+    document_type: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+):
+    """Upload a file. It is classified, read, extracted and saved.
+
+    document_type is optional. Leave it empty to let the CNN decide.
+    """
+    if document_type is not None and document_type not in config.DOCUMENT_TYPES:
+        raise HTTPException(status_code=400, detail="document_type must be one of: " + ", ".join(config.DOCUMENT_TYPES))
+
+    file_bytes = file.file.read()
+
+    try:
+        document, already_uploaded = service.process_upload(
+            db, file.filename or "upload", file_bytes, uploaded_by, document_type
+        )
+    except service.UploadError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    reply = UploadResult.model_validate(document)
+    reply.already_uploaded = already_uploaded
+    return reply
+
+
+# ---------------------------------------------------------------- reading documents
+
+@app.get("/documents", response_model=DocumentList)
+def list_documents(
+    status: Optional[str] = Query(None, description="success, needs_review or failed"),
+    document_type: Optional[str] = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """List documents, newest first. Use status and document_type to filter."""
+    query = db.query(Document)
+    if status is not None:
+        query = query.filter(Document.status == status)
+    if document_type is not None:
+        query = query.filter(Document.document_type == document_type)
+
+    total = query.count()
+    documents = query.order_by(Document.id.desc()).offset(offset).limit(limit).all()
+    return {"total": total, "items": documents}
+
+
+@app.get("/documents/{document_id}", response_model=DocumentOut)
+def get_document(document_id: int, db: Session = Depends(get_db)):
+    """One document with all its extracted fields."""
+    return get_document_or_404(db, document_id)
+
+
+@app.get("/documents/{document_id}/history", response_model=list[AuditOut])
+def get_document_history(document_id: int, db: Session = Depends(get_db)):
+    """Every change made to this document: who, what, old value, new value."""
+    get_document_or_404(db, document_id)
+    return service.get_history(db, document_id)
+
+
+# ---------------------------------------------------------------- checking by a person
+
+@app.get("/review-queue", response_model=DocumentList)
+def review_queue(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """Documents waiting for a person: not 'success' and not yet approved."""
+    query = db.query(Document).filter(Document.status != "success", Document.reviewed == False)  # noqa: E712
+    total = query.count()
+    documents = query.order_by(Document.id).offset(offset).limit(limit).all()   # oldest first
+    return {"total": total, "items": documents}
+
+
+@app.patch("/documents/{document_id}", response_model=DocumentOut)
+def edit_document(document_id: int, request: EditRequest, db: Session = Depends(get_db)):
+    """Correct one or more fields. Each change is written to the audit log."""
+    document = get_document_or_404(db, document_id)
+    try:
+        return service.edit_document(db, document, request.fields, request.changed_by)
+    except service.EditError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+
+@app.post("/documents/{document_id}/approve", response_model=DocumentOut)
+def approve_document(document_id: int, request: ApproveRequest, db: Session = Depends(get_db)):
+    """A person confirms the document is correct. It leaves the review queue."""
+    document = get_document_or_404(db, document_id)
+    return service.approve_document(db, document, request.approved_by)

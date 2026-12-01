@@ -188,7 +188,13 @@ result = process_document("scan.pdf", predicted_class="invoice")   # class comes
 print(result["extraction_status"], result["fields"])
 ```
 
-**Run the tests:** `cd extraction && python -m pytest tests -q`
+**Run the API** (details, MySQL setup and examples: [docs/api.md](docs/api.md)):
+
+```bash
+uvicorn api.main:app --reload        # then open http://127.0.0.1:8000/docs
+```
+
+**Run the tests:** `cd extraction && python -m pytest tests -q` and `python -m pytest api/tests -q`
 
 Windows setup, training and evaluation commands: [docs/development.md](docs/development.md).
 
@@ -201,6 +207,7 @@ Windows setup, training and evaluation commands: [docs/development.md](docs/deve
 ├── classifier/            CNN: data pipeline, manifest builder, training, evaluation
 │   └── experiments/       earlier models, kept for reproducibility
 ├── extraction/            OCR core, per-class extractors, router, tests/
+├── api/                   FastAPI service: upload, database, review, audit log, tests/
 ├── evaluation/            synthetic document generator, scoring, final 50-document results
 ├── data/                  dataset manifest and class index
 ├── results/               classifier metrics and confusion matrices
@@ -231,7 +238,7 @@ Windows setup, training and evaluation commands: [docs/development.md](docs/deve
 - [x] Phase 3 — OCR
 - [x] Phase 4 — Extraction for all five classes
 - [ ] Phase 5 — Confidence scoring that combines classifier and extraction signals
-- [ ] Phase 6 — REST API (FastAPI), database, model versioning, audit log
+- [x] Phase 6 — REST API (FastAPI), database, review queue, audit log *(model versioning and login/roles still open)*
 - [ ] Phase 7 — Review dashboard (React)
 - [ ] Phase 8 — Test set of real scans, adversarial cases, failure-mode report
 - [ ] Phase 9 — Integration, documentation, asynchronous job queue
@@ -247,6 +254,7 @@ Windows setup, training and evaluation commands: [docs/development.md](docs/deve
 | [Classifier](docs/classifier.md) | Phases 1–2.6: baseline, transfer learning, per-class results |
 | [OCR](docs/ocr.md) | Phase 3 experiments and findings |
 | [Extraction](docs/extraction.md) | Schemas, verification checks, results, failure modes |
+| [API](docs/api.md) | Endpoints, database, setup, examples |
 | [Development guide](docs/development.md) | Setup, running, training, evaluation |
 
 ---

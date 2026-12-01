@@ -1,0 +1,97 @@
+# API
+
+A FastAPI service that wraps the whole pipeline: a user uploads a document, the
+CNN guesses its type, OCR reads it, the extractor pulls out the fields, and the
+result is stored in a database. A person can then review, correct and approve it.
+Every change is written to an audit log.
+
+```
+upload -> check file -> duplicate? -> save file -> CNN -> OCR + extraction -> database
+                                                                        |
+                                              review queue <- edit / approve (audit log)
+```
+
+## Run it
+
+From the repository root:
+
+```bash
+pip install -r requirements.txt
+pip install tensorflow            # only needed for the classifier
+uvicorn api.main:app --reload
+```
+
+Open <http://127.0.0.1:8000/docs> to try every endpoint in the browser.
+
+The trained model must be at `models/transfer_model_phase25.keras`
+(it is not stored in git). Without it the API still runs; the document type is
+then guessed from the OCR text and a warning is added.
+
+## Database
+
+By default the API uses a local SQLite file (`docai.db`), so it runs with no setup.
+For MySQL, create an empty database and set `DATABASE_URL` before starting:
+
+```sql
+CREATE DATABASE docai CHARACTER SET utf8mb4;
+```
+
+```powershell
+# Windows PowerShell
+$env:DATABASE_URL = "mysql+pymysql://user:password@localhost:3306/docai"
+uvicorn api.main:app --reload
+```
+
+The tables are created on start. The connection string is never stored in the code.
+
+## Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `sqlite:///./docai.db` | Database connection |
+| `MODEL_PATH` | `models/transfer_model_phase25.keras` | CNN model file |
+| `UPLOAD_DIR` | `uploads/` | Where uploaded files are kept |
+| `POPPLER_PATH`, `TESSERACT_CMD` | auto | See [development guide](development.md) |
+
+## Endpoints
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/process` | Upload a file (`file`, optional `uploaded_by`, optional `document_type`) |
+| GET | `/documents` | List documents; filters `status`, `document_type`, `limit`, `offset` |
+| GET | `/documents/{id}` | One document with all fields |
+| GET | `/documents/{id}/history` | Audit log of the document |
+| PATCH | `/documents/{id}` | Correct fields: `{"fields": {...}, "changed_by": "name"}` |
+| POST | `/documents/{id}/approve` | Mark as checked: `{"approved_by": "name"}` |
+| GET | `/review-queue` | Documents that are not `success` and not yet approved |
+| GET | `/health` | API, database and model-file status |
+
+```bash
+curl -F "file=@invoice.pdf" -F "uploaded_by=asha" http://127.0.0.1:8000/process
+curl http://127.0.0.1:8000/review-queue
+curl -X PATCH http://127.0.0.1:8000/documents/1 \
+     -H "Content-Type: application/json" \
+     -d '{"fields": {"gstin": "07BNDCS7688P1ZK"}, "changed_by": "asha"}'
+```
+
+## Behaviour worth knowing
+
+- **Duplicates:** the same file (same SHA-256) uploaded again returns the saved result with `already_uploaded: true`; it is not processed twice.
+- **File checks:** only PDF, PNG, JPG up to 10 MB; the first bytes must match the file type, so a renamed text file is refused.
+- **Edits:** only fields the document already has can be edited; an unknown field gives 400. Saving the same value writes no audit line.
+- **Aadhaar:** numbers are masked on extraction, and a full 12-digit number typed into an ID card is masked again before saving.
+- **Mismatch warning:** if the CNN's answer disagrees with what the text looks like, a `classifier_text_mismatch` warning is added and the document goes to review.
+
+## Limitations
+
+- No login yet. `uploaded_by` and `changed_by` are free text, so they are not proof of identity. Roles and sign-in are the next step.
+- Processing is synchronous: one upload takes about 3–13 seconds. A job queue is planned.
+- The classifier was trained on its own dataset. On documents from a different generator it was much weaker (5 of 15 correct in a quick check), and the mismatch warning caught every wrong one. Real-scan accuracy is not yet measured.
+
+## Tests
+
+```bash
+python -m pytest api/tests -q
+```
+
+The tests replace the CNN and OCR with small fake functions and use an in-memory database, so they need no model, Tesseract or MySQL.

@@ -1,0 +1,66 @@
+"""The shapes of the data going in and out of the API.
+
+FastAPI uses these classes to check incoming data and to build the JSON replies
+(and the automatic documentation page at /docs).
+"""
+from datetime import datetime
+from typing import Any, List, Optional
+
+from pydantic import BaseModel, ConfigDict
+
+
+class DocumentOut(BaseModel):
+    """A document as the API shows it. The file path on the server is not shown."""
+
+    model_config = ConfigDict(from_attributes=True)   # allows building it from a database row
+
+    id: int
+    filename: str
+    document_type: Optional[str]
+    status: str
+    reviewed: bool
+    fields: dict
+    warnings: list
+    missing_required_fields: list
+    ocr_confidence: Optional[float]
+    ocr_agreement: Optional[float]
+    classifier_label: Optional[str]
+    classifier_confidence: Optional[float]
+    uploaded_by: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+
+class UploadResult(DocumentOut):
+    """What POST /process returns: the document, plus a flag for repeat uploads."""
+
+    already_uploaded: bool = False
+
+
+class DocumentList(BaseModel):
+    total: int
+    items: List[DocumentOut]
+
+
+class EditRequest(BaseModel):
+    """Body of PATCH /documents/{id}: the fields to change, and who is changing them."""
+
+    fields: dict
+    changed_by: str = "unknown"
+
+
+class ApproveRequest(BaseModel):
+    approved_by: str = "unknown"
+
+
+class AuditOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    document_id: int
+    action: str
+    field_name: Optional[str]
+    old_value: Any
+    new_value: Any
+    changed_by: Optional[str]
+    created_at: datetime
