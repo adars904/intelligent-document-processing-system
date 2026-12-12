@@ -83,6 +83,7 @@ The tables are created on start. The connection string is never stored in the co
 
 | Method | Path | What it does |
 |---|---|---|
+| POST | `/identify` | Only ask the model what kind of document a file is. Saves nothing. The web app calls it first, to show the type right after the Identify step |
 | POST | `/process` | Upload a file (`file`, optional `uploaded_by`, optional `document_type`) |
 | GET | `/documents` | List documents; filters `status`, `document_type`, `limit`, `offset` |
 | GET | `/documents/{id}` | One document with all fields |

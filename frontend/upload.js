@@ -59,6 +59,27 @@ function stepsHtml(item) {
   return html;
 }
 
+// The line shown right after the "Identify" step: what kind of document the model thinks this is.
+function identifiedLineHtml(item) {
+  if (item.identified === "") {
+    return "";                                   // not known yet
+  }
+  var text = "";
+  if (item.identified === "chosen") {
+    text = 'You chose: <b>' + typeName(uploadType) + '</b>';
+  } else if (item.identified === "none") {
+    text = 'The type will be worked out from the words on the page.';
+  } else {
+    var percent = Math.round(item.identifiedConfidence * 100);
+    var name = typeName(item.identifiedType);
+    text = 'Looks like ' + articleFor(name) + ' <b>' + name + '</b> (' + percent + '% sure)';
+    if (percent < 70) {
+      text = text + ' · not very sure, so the words on the page are checked too';
+    }
+  }
+  return '<div class="identified">' + text + '</div>';
+}
+
 function itemStatusHtml(item) {
   if (item.state === "waiting") {
     return '<span class="muted">Waiting…</span>';
@@ -91,6 +112,7 @@ function itemHtml(item) {
 
   if (item.state === "reading" || item.state === "done") {
     html += stepsHtml(item);
+    html += identifiedLineHtml(item);
   }
   if (item.state === "error") {
     html += '<div class="error-box">' + escapeHtml(item.error) + '</div>';
@@ -121,7 +143,7 @@ function drawUploads() {
 function tickSteps() {
   for (var i = 0; i < uploadItems.length; i++) {
     var item = uploadItems[i];
-    if (item.state === "reading" && item.step < 2) {
+    if (item.state === "reading" && item.identified !== "" && item.step < 2) {
       item.step = item.step + 1;
     }
   }
@@ -139,8 +161,37 @@ async function sendOneFile(item) {
 
   item.state = "reading";
   item.step = 0;
+  item.identified = "";
   drawUploads();
 
+  // Phase 1: Identify. If the person chose a type there is nothing to ask the model.
+  if (uploadType !== "") {
+    item.identified = "chosen";
+    item.step = 1;
+    drawUploads();
+  } else {
+    try {
+      var identifyForm = new FormData();
+      identifyForm.append("file", item.file);
+      var guess = await callApi("/identify", { method: "POST", body: identifyForm });
+      if (guess.document_type === null) {
+        item.identified = "none";
+      } else {
+        item.identified = "model";
+        item.identifiedType = guess.document_type;
+        item.identifiedConfidence = guess.confidence;
+      }
+      item.step = 1;
+      drawUploads();
+    } catch (error) {
+      item.state = "error";
+      item.error = error.message;
+      drawUploads();
+      return;
+    }
+  }
+
+  // Phase 2: Read, Fill in and Check (the full reading).
   var form = new FormData();
   form.append("file", item.file);
   form.append("uploaded_by", nameForApi());
@@ -196,6 +247,9 @@ function addFiles(fileList) {
       size: fileList[i].size,
       state: "waiting",
       step: 0,
+      identified: "",            // "", "chosen", "model" or "none"
+      identifiedType: null,
+      identifiedConfidence: 0,
       result: null,
       error: ""
     });

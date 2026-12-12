@@ -21,7 +21,7 @@ from api import classifier, config, service
 from api.database import create_tables, get_db
 from api.models import Document
 from api.schemas import (ApproveRequest, AuditOut, DocumentList, DocumentOut,
-                         EditRequest, ReprocessRequest, UploadResult)
+                         EditRequest, IdentifyResult, ReprocessRequest, UploadResult)
 
 
 @asynccontextmanager
@@ -88,6 +88,16 @@ def process(
     reply = UploadResult.model_validate(document)
     reply.already_uploaded = already_uploaded
     return reply
+
+
+@app.post("/identify", response_model=IdentifyResult)
+def identify(file: UploadFile = File(...)):
+    """Ask the model what kind of document this is. Nothing is saved."""
+    file_bytes = file.file.read()
+    try:
+        return service.identify_upload(file.filename or "upload", file_bytes)
+    except service.UploadError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 # ---------------------------------------------------------------- reading documents

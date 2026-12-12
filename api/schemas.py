@@ -69,3 +69,9 @@ class AuditOut(BaseModel):
 class ReprocessRequest(BaseModel):
     document_type: Optional[str] = None     # leave empty to let the model decide again
     changed_by: str = "unknown"
+
+
+class IdentifyResult(BaseModel):
+    document_type: Optional[str] = None     # None when the model could not answer
+    confidence: Optional[float] = None      # between 0 and 1
+    note: Optional[str] = None

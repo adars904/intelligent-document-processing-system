@@ -18,6 +18,15 @@ function typeName(documentType) {
   return "Unknown type";
 }
 
+// The little word before a name: "an" before a vowel (an Invoice, an ID document), otherwise "a" (a Form).
+function articleFor(name) {
+  var first = name.charAt(0).toUpperCase();
+  if (first === "A" || first === "E" || first === "I" || first === "O" || first === "U") {
+    return "an";
+  }
+  return "a";
+}
+
 // A coloured label for the state of a document. It always contains words.
 function statusPill(document) {
   if (document.reviewed) {

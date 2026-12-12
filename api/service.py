@@ -4,7 +4,9 @@ main.py only receives requests and sends replies. The real work is done here,
 in small functions that each do one thing.
 """
 import hashlib
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 from api import config
@@ -106,6 +108,36 @@ def add_audit(db, document_id, action, field_name, old_value, new_value, changed
 def get_history(db, document_id):
     """All audit lines of one document, oldest first."""
     return db.query(AuditLog).filter(AuditLog.document_id == document_id).order_by(AuditLog.id).all()
+
+
+# ---------------------------------------------------------------- identify only
+
+def identify_upload(filename, file_bytes):
+    """Only ask the model what kind of document this is. Nothing is saved.
+
+    The web app calls this first, so it can show the type right after the
+    'Identify' step, and calls /process afterwards for the full reading.
+    """
+    extension = check_upload(filename, file_bytes)
+
+    # Work on a temporary copy that is deleted at the end.
+    handle, temp_path = tempfile.mkstemp(suffix=extension)
+    try:
+        with os.fdopen(handle, "wb") as temp_file:
+            temp_file.write(file_bytes)
+
+        try:
+            label, confidence = classify(temp_path)
+        except Exception as error:
+            first_line = str(error).strip().split("\n")[0]
+            return {"document_type": None, "confidence": None,
+                    "note": "The type model could not run: " + first_line[:150]}
+
+        if label is None:
+            return {"document_type": None, "confidence": None, "note": "The type model is not available."}
+        return {"document_type": label, "confidence": confidence, "note": None}
+    finally:
+        os.remove(temp_path)
 
 
 # ---------------------------------------------------------------- the main pipeline

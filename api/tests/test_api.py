@@ -314,3 +314,27 @@ def test_reprocess_when_the_saved_file_is_gone(client, tmp_path):
 
 def test_reprocess_unknown_document(client):
     assert client.post("/documents/9999/reprocess", json={}).status_code == 404
+
+
+def test_identify_returns_the_type_and_saves_nothing(client, tmp_path):
+    files = {"file": ("anything.png", make_test_png("green"), "image/png")}
+    reply = client.post("/identify", files=files)
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["document_type"] == "invoice"
+    assert body["confidence"] == 0.93
+    assert client.get("/documents").json()["total"] == 0      # no document was stored
+    assert list(tmp_path.iterdir()) == []                      # no file was kept
+
+
+def test_identify_rejects_a_wrong_file(client):
+    files = {"file": ("notes.txt", b"hello", "text/plain")}
+    assert client.post("/identify", files=files).status_code == 400
+
+
+def test_identify_when_the_model_fails_gives_no_type_and_a_short_note(client, monkeypatch):
+    monkeypatch.setattr(service, "classify", raising_classify)
+    files = {"file": ("a.png", make_test_png("pink"), "image/png")}
+    body = client.post("/identify", files=files).json()
+    assert body["document_type"] is None
+    assert len(body["note"]) < 250
