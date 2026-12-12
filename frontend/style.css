@@ -183,3 +183,5 @@ tr:last-child td { border-bottom: none; }
 
 .attn-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; margin-top: 8px; align-items: start; }
 @media (max-width: 960px) { .attn-layout { grid-template-columns: 1fr; } }
+
+.select { height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: #fff; min-width: 220px; }

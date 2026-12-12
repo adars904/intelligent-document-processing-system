@@ -87,6 +87,16 @@ function warningTarget(warning) {
 function plainSentence(warning) {
   var text = String(warning);
 
+  if (text.indexOf("class_guessed_from_text") !== -1) {
+    return "The document type was worked out from the words on the page, because the type model gave no answer.";
+  }
+  if (text.indexOf("classifier_failed") !== -1) {
+    return "The document-type model could not run on this computer.";
+  }
+  if (text.indexOf("document_type_undetermined") !== -1) {
+    return "The system could not tell what kind of document this is. Choose the type below and read it again.";
+  }
+
   if (text.indexOf("ocr_disagreement") !== -1) {
     return "This was read two different ways, so one character may be wrong.";
   }
@@ -123,7 +133,7 @@ function plainSentence(warning) {
       text.indexOf("many_empty_fields") !== -1) {
     return "Some expected details were not found on the page.";
   }
-  if (text.indexOf("unrecognised") !== -1 || text.indexOf("class_guessed_from_text") !== -1) {
+  if (text.indexOf("unrecognised") !== -1) {
     return "The system was not sure what kind of document this is.";
   }
   if (text.indexOf("not extracted") !== -1 || text.indexOf("no entries were parsed") !== -1) {
@@ -154,6 +164,13 @@ function sentenceWithSubject(warning) {
   return sentence;
 }
 
+// Some warnings are only a note about HOW the system worked, not a problem with the details.
+// They are shown in small grey text, never in the amber box.
+function isNoteOnly(warning) {
+  var text = String(warning);
+  return text.indexOf("class_guessed_from_text") === 0 || text.indexOf("classifier_failed") === 0;
+}
+
 // The warnings a person should see (without the "info:" ones).
 function visibleWarnings(document) {
   var result = [];
@@ -166,9 +183,21 @@ function visibleWarnings(document) {
   return result;
 }
 
+// Only the warnings that are real problems (no notes).
+function problemWarnings(document) {
+  var result = [];
+  var warnings = visibleWarnings(document);
+  for (var i = 0; i < warnings.length; i++) {
+    if (!isNoteOnly(warnings[i])) {
+      result.push(warnings[i]);
+    }
+  }
+  return result;
+}
+
 // One sentence that explains why a document is waiting for a check.
 function mainReason(document) {
-  var warnings = visibleWarnings(document);
+  var warnings = problemWarnings(document);
   if (warnings.length > 0) {
     return sentenceWithSubject(warnings[0]);
   }
@@ -181,7 +210,7 @@ function mainReason(document) {
 
 // The technical text, shown small under the sentence for people who want it.
 function technicalText(document) {
-  var warnings = visibleWarnings(document);
+  var warnings = problemWarnings(document);
   if (warnings.length > 0) {
     return String(warnings[0]);
   }

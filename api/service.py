@@ -5,6 +5,7 @@ in small functions that each do one thing.
 """
 import hashlib
 import sys
+from pathlib import Path
 
 from api import config
 from api.classifier import classify
@@ -123,7 +124,11 @@ def run_pipeline(path, filename, document_type):
         try:
             classifier_label, classifier_confidence = classify(path)
         except Exception as error:
-            notes.append("classifier_failed: " + str(error))
+            # Keep the note short. The full error can be several screens long.
+            first_line = str(error).strip().split("\n")[0]
+            if len(first_line) > 150:
+                first_line = first_line[:150] + "..."
+            notes.append("classifier_failed: " + type(error).__name__ + ": " + first_line)
         predicted_class = classifier_label
     else:
         predicted_class = document_type
@@ -183,6 +188,42 @@ def process_upload(db, filename, file_bytes, uploaded_by, document_type=None):
     outcome = run_pipeline(path, filename, document_type)
     document = save_new_document(db, filename, path, file_hash, uploaded_by, outcome)
     return document, False
+
+
+# ---------------------------------------------------------------- reading a document again
+
+def reprocess_document(db, document, document_type, changed_by):
+    """Run the pipeline again on the saved file, optionally with a type chosen by a person.
+
+    document_type None means: let the model decide again.
+    Corrections typed earlier are replaced by the new result, and the document
+    goes back to 'not yet checked'.
+    """
+    path = Path(document.file_path)
+    if not path.exists():
+        raise EditError("The original file is no longer on the server, so it cannot be read again.")
+
+    old_state = {"document_type": document.document_type, "status": document.status}
+
+    outcome = run_pipeline(path, document.filename, document_type)
+    result = outcome["result"]
+
+    document.document_type = result.get("document_type")
+    document.status = result.get("extraction_status", "failed")
+    document.reviewed = False
+    document.fields = result.get("fields", {})
+    document.warnings = list(result.get("warnings", [])) + outcome["notes"]
+    document.missing_required_fields = result.get("missing_required_fields", [])
+    document.ocr_confidence = result.get("ocr_confidence")
+    document.ocr_agreement = result.get("ocr_agreement")
+    document.classifier_label = outcome["classifier_label"]
+    document.classifier_confidence = outcome["classifier_confidence"]
+
+    new_state = {"document_type": document.document_type, "status": document.status}
+    add_audit(db, document.id, "reprocess", None, old_state, new_state, changed_by)
+    db.commit()
+    db.refresh(document)
+    return document
 
 
 # ---------------------------------------------------------------- editing and approving

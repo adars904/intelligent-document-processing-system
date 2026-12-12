@@ -64,3 +64,8 @@ class AuditOut(BaseModel):
     new_value: Any
     changed_by: Optional[str]
     created_at: datetime
+
+
+class ReprocessRequest(BaseModel):
+    document_type: Optional[str] = None     # leave empty to let the model decide again
+    changed_by: str = "unknown"

@@ -136,7 +136,8 @@ function warningMatchesRow(warning, row) {
   return false;
 }
 
-// Fill in row.reason for doubtful rows. Return the warnings that did not belong to any row.
+// Fill in row.reason for doubtful rows. Return the other warnings, split into
+// real problems (amber box) and notes about how the system worked (small grey text).
 function markDoubtfulRows(document) {
   var warnings = visibleWarnings(document);
   var used = [];
@@ -162,16 +163,22 @@ function markDoubtfulRows(document) {
     }
   }
 
-  var general = [];
+  var problems = [];
+  var notes = [];
   for (var k = 0; k < warnings.length; k++) {
-    if (!used[k]) {
-      var sentence = plainSentence(warnings[k]);
-      if (general.indexOf(sentence) === -1) {
-        general.push(sentence);
+    if (used[k]) {
+      continue;
+    }
+    var sentence = plainSentence(warnings[k]);
+    if (isNoteOnly(warnings[k])) {
+      if (notes.indexOf(sentence) === -1) {
+        notes.push(sentence);
       }
+    } else if (problems.indexOf(sentence) === -1) {
+      problems.push(sentence);
     }
   }
-  return general;
+  return { problems: problems, notes: notes };
 }
 
 // ---------------------------------------------------------------- drawing the rows
@@ -244,6 +251,8 @@ function historyHtml(entries) {
       line = who + " uploaded the document";
     } else if (entry.action === "approve") {
       line = who + " confirmed the details";
+    } else if (entry.action === "reprocess") {
+      line = who + " read the document again (" + escapeHtml(typeName(entry.new_value.document_type)) + ")";
     } else {
       line = who + " changed <b>" + escapeHtml(niceName(entry.field_name)) + "</b> from " +
              escapeHtml(shortValue(entry.old_value)) + " to " + escapeHtml(shortValue(entry.new_value));
@@ -340,6 +349,54 @@ async function onConfirmClicked() {
   location.hash = "#/attention";
 }
 
+// "Read again": run the pipeline again on the saved file, with a type chosen by the person.
+async function onReadAgainClicked() {
+  var button = el("reread-button");
+  button.disabled = true;
+  button.textContent = "Reading… this can take a few seconds";
+
+  var chosen = el("reread-type").value;
+  var body = { document_type: null, changed_by: nameForApi() };
+  if (chosen !== "") {
+    body.document_type = chosen;
+  }
+
+  try {
+    await callApi("/documents/" + checkDocument.id + "/reprocess", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Read again";
+    el("reread-error").textContent = error.message;
+    el("reread-error").classList.remove("hidden");
+    return;
+  }
+
+  showToast("The document was read again.");
+  refreshBadge();
+  showCheck(String(checkDocument.id));
+}
+
+function rereadHtml() {
+  var html = '<div class="card" style="margin-top:20px"><h3>Wrong type, or nothing found?</h3>';
+  html += '<p class="muted small" style="margin-bottom:12px">Choose the document type and read the file again. Details you changed by hand are replaced by the new result.</p>';
+  html += '<div style="display:flex;gap:10px;flex-wrap:wrap"><select id="reread-type" class="select">';
+  html += '<option value="">Let the system decide</option>';
+  for (var i = 0; i < TYPE_ORDER.length; i++) {
+    var selected = "";
+    if (TYPE_ORDER[i] === checkDocument.document_type) {
+      selected = " selected";
+    }
+    html += '<option value="' + TYPE_ORDER[i] + '"' + selected + '>' + typeName(TYPE_ORDER[i]) + '</option>';
+  }
+  html += '</select><button class="btn" id="reread-button">Read again</button></div>';
+  html += '<div id="reread-error" class="error-box hidden"></div></div>';
+  return html;
+}
+
 function onSkipClicked() {
   location.hash = "#/attention";
 }
@@ -363,7 +420,10 @@ async function showCheck(idText) {
   }
 
   buildRows(checkDocument.fields);
-  var generalNotes = markDoubtfulRows(checkDocument);
+  var other = markDoubtfulRows(checkDocument);
+  var generalProblems = other.problems;
+  var generalNotes = other.notes;
+  var nothingRead = checkRows.length === 0;
 
   var doubtful = [];
   var sure = [];
@@ -398,33 +458,48 @@ async function showCheck(idText) {
   // right side: the details
   html += '<div>';
   html += '<div class="card">';
-  if (needsCheck || generalNotes.length > 0) {
+  if (nothingRead) {
+    html += '<div class="notice"><b>Nothing could be read from this document.</b>';
+    for (var m = 0; m < generalProblems.length; m++) {
+      html += escapeHtml(generalProblems[m]) + '<br>';
+    }
+    html += 'Try choosing the document type below and reading it again.</div>';
+  } else if (needsCheck || generalProblems.length > 0) {
     html += '<div class="notice"><b>This document needs a quick look.</b>';
-    if (generalNotes.length === 0 && doubtful.length > 0) {
+    if (generalProblems.length === 0 && doubtful.length > 0) {
       html += 'Please check the amber details below.';
     }
-    for (var n = 0; n < generalNotes.length; n++) {
-      html += escapeHtml(generalNotes[n]) + '<br>';
+    for (var n = 0; n < generalProblems.length; n++) {
+      html += escapeHtml(generalProblems[n]) + '<br>';
     }
     html += '</div>';
+  }
+  for (var q = 0; q < generalNotes.length; q++) {
+    html += '<p class="muted small" style="margin-bottom:8px">Note: ' + escapeHtml(generalNotes[q]) + '</p>';
   }
   html += rowsGroupHtml("Please check", doubtful);
   html += rowsGroupHtml("Looks right", sure);
   html += rowsGroupHtml("Not found on the document", empty);
-  if (checkRows.length === 0) {
-    html += '<p class="muted">No details were extracted from this document.</p>';
-  }
   html += '<div id="save-error" class="error-box hidden"></div>';
-  html += '<div class="actions"><button class="btn btn-primary" id="confirm-button">Confirm and save</button>';
-  html += '<button class="btn" id="skip-button">Skip for now</button></div>';
-  html += '<p class="muted small" style="margin-top:12px">Saved to your database. Every change is recorded: who changed what, and when.</p>';
+  html += '<div class="actions">';
+  if (!nothingRead) {
+    html += '<button class="btn btn-primary" id="confirm-button">Confirm and save</button>';
+  }
+  html += '<button class="btn" id="skip-button">Back to the list</button></div>';
+  if (!nothingRead) {
+    html += '<p class="muted small" style="margin-top:12px">Saved to your database. Every change is recorded: who changed what, and when.</p>';
+  }
   html += '</div>';
+  html += rereadHtml();
   html += historyHtml(history);
   html += '</div>';
 
   html += '</div>';
 
   renderApp("attention", html);
-  el("confirm-button").onclick = onConfirmClicked;
+  if (!nothingRead) {
+    el("confirm-button").onclick = onConfirmClicked;
+  }
   el("skip-button").onclick = onSkipClicked;
+  el("reread-button").onclick = onReadAgainClicked;
 }

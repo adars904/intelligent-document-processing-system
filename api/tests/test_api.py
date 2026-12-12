@@ -253,3 +253,64 @@ def test_home_page_redirects_to_the_app(client):
     reply = client.get("/", follow_redirects=False)
     assert reply.status_code in (302, 307)
     assert reply.headers["location"] == "/app/"
+
+
+def raising_classify(path):
+    """Pretend the model failed with a very long error message, like the Keras one."""
+    raise ValueError("model could not be deserialized. " + "very long text " * 200)
+
+
+def test_a_long_classifier_error_is_stored_short(client, monkeypatch):
+    monkeypatch.setattr(service, "classify", raising_classify)
+    body = upload(client, colour="blue").json()
+    notes = [w for w in body["warnings"] if w.startswith("classifier_failed")]
+    assert len(notes) == 1
+    assert len(notes[0]) < 250
+    assert "ValueError" in notes[0]
+
+
+def test_reprocess_with_a_chosen_type(client):
+    first = upload(client).json()                                       # fake says: invoice, needs_review
+    assert first["document_type"] == "invoice"
+
+    reply = client.post("/documents/" + str(first["id"]) + "/reprocess",
+                        json={"document_type": "id_card", "changed_by": "reviewer1"})
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["document_type"] == "id_card"
+    assert body["status"] == "success"
+    assert body["fields"]["name"] == "Isha Kulkarni"
+    assert body["reviewed"] is False
+
+    history = client.get("/documents/" + str(first["id"]) + "/history").json()
+    assert history[-1]["action"] == "reprocess"
+    assert history[-1]["old_value"]["document_type"] == "invoice"
+    assert history[-1]["new_value"]["document_type"] == "id_card"
+    assert history[-1]["changed_by"] == "reviewer1"
+
+
+def test_reprocess_puts_an_approved_document_back_in_the_queue(client):
+    document_id = upload(client).json()["id"]
+    client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "me"})
+    assert client.get("/review-queue").json()["total"] == 0
+
+    client.post("/documents/" + str(document_id) + "/reprocess", json={})
+    assert client.get("/review-queue").json()["total"] == 1
+
+
+def test_reprocess_with_a_wrong_type_is_rejected(client):
+    document_id = upload(client).json()["id"]
+    reply = client.post("/documents/" + str(document_id) + "/reprocess", json={"document_type": "contract"})
+    assert reply.status_code == 400
+
+
+def test_reprocess_when_the_saved_file_is_gone(client, tmp_path):
+    document_id = upload(client).json()["id"]
+    for saved in tmp_path.iterdir():
+        saved.unlink()
+    reply = client.post("/documents/" + str(document_id) + "/reprocess", json={})
+    assert reply.status_code == 400
+
+
+def test_reprocess_unknown_document(client):
+    assert client.post("/documents/9999/reprocess", json={}).status_code == 404

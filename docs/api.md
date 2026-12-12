@@ -81,6 +81,7 @@ The tables are created on start. The connection string is never stored in the co
 | GET | `/documents/{id}/history` | Audit log of the document |
 | PATCH | `/documents/{id}` | Correct fields: `{"fields": {...}, "changed_by": "name"}` |
 | POST | `/documents/{id}/approve` | Mark as checked: `{"approved_by": "name"}` |
+| POST | `/documents/{id}/reprocess` | Read the saved file again, optionally with a chosen type: `{"document_type": "resume", "changed_by": "name"}`. Corrections made by hand are replaced and the document goes back to the review queue |
 | GET | `/review-queue` | Documents that are not `success` and not yet approved |
 | GET | `/documents/{id}/file` | The original uploaded file (used by the web app) |
 | GET | `/stats` | Counts for the dashboard: totals, per type, waiting for a check |
@@ -104,7 +105,7 @@ curl -X PATCH http://127.0.0.1:8000/documents/1 \
 
 ## Limitations
 
-- The web app cannot yet change a document's type (for example when the CNN guessed wrong), and it does not draw a box on the original where a detail was found, because the API does not return coordinates yet.
+- The web app does not draw a box on the original where a detail was found, because the API does not return coordinates yet.
 - No login yet. `uploaded_by` and `changed_by` are free text, so they are not proof of identity. Roles and sign-in are the next step.
 - Processing is synchronous: one upload takes about 3–13 seconds. A job queue is planned.
 - The classifier was trained on its own dataset. On documents from a different generator it was much weaker (5 of 15 correct in a quick check), and the mismatch warning caught every wrong one. Real-scan accuracy is not yet measured.

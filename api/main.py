@@ -21,7 +21,7 @@ from api import classifier, config, service
 from api.database import create_tables, get_db
 from api.models import Document
 from api.schemas import (ApproveRequest, AuditOut, DocumentList, DocumentOut,
-                         EditRequest, UploadResult)
+                         EditRequest, ReprocessRequest, UploadResult)
 
 
 @asynccontextmanager
@@ -209,3 +209,17 @@ def home():
 # It is added last so it never hides the API paths above.
 if config.FRONTEND_DIR.exists():
     app.mount("/app", StaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")
+
+
+@app.post("/documents/{document_id}/reprocess", response_model=DocumentOut)
+def reprocess_document(document_id: int, request: ReprocessRequest, db: Session = Depends(get_db)):
+    """Read the saved file again. Use it when the type was wrong or nothing was found."""
+    document = get_document_or_404(db, document_id)
+
+    if request.document_type is not None and request.document_type not in config.DOCUMENT_TYPES:
+        raise HTTPException(status_code=400, detail="document_type must be one of: " + ", ".join(config.DOCUMENT_TYPES))
+
+    try:
+        return service.reprocess_document(db, document, request.document_type, request.changed_by)
+    except service.EditError as error:
+        raise HTTPException(status_code=400, detail=str(error))
