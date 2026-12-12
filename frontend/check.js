@@ -223,6 +223,12 @@ function rowsGroupHtml(title, indexes) {
 
 // One sentence that says HOW the type was decided.
 function typeSourceText(document) {
+  var warnings = document.warnings || [];
+  for (var w = 0; w < warnings.length; w++) {
+    if (String(warnings[w]).indexOf("class_changed_by_text") === 0) {
+      return "Type taken from the words on the page (the model was not sure).";
+    }
+  }
   if (document.classifier_label !== null) {
     var percent = Math.round(document.classifier_confidence * 100);
     return "Type decided by the model (" + percent + "% sure).";

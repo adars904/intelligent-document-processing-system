@@ -25,7 +25,7 @@ def fake_classify(path):
     return "invoice", 0.93
 
 
-def fake_process_document(path, predicted_class=None, filename=None, mask_aadhaar=True):
+def fake_process_document(path, predicted_class=None, filename=None, mask_aadhaar=True, classifier_confidence=None):
     """Pretend the OCR and extraction ran. Returns a result like the real one."""
     if predicted_class == "id_card":
         fields = {"name": "Isha Kulkarni", "id_number": "XXXX XXXX 6599"}

@@ -99,6 +99,14 @@ function plainSentence(warning) {
   if (text.indexOf("class_guessed_from_text") !== -1) {
     return "The document type was worked out from the words on the page, because the type model gave no answer.";
   }
+  if (text.indexOf("class_changed_by_text") !== -1) {
+    var pair = text.slice(text.indexOf(":") + 1).split(">");
+    var modelName = typeName(pair[0]);
+    var textName = typeName(pair[1]);
+    return "The model first thought this was " + articleFor(modelName) + " " + modelName +
+           ", but the words on the page say " + articleFor(textName) + " " + textName +
+           ", so it was read as that. If this is wrong, use Read again below.";
+  }
   if (text.indexOf("classifier_failed") !== -1) {
     return "The document-type model could not run on this computer.";
   }

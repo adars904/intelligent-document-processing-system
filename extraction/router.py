@@ -33,7 +33,8 @@ _KEYWORDS: Dict[str, Tuple[str, ...]] = {
                r"\bcurriculum vitae\b|\bresume\b", r"\blinkedin\b|\bgithub\b", r"\binternship\b", r"\bcertifications?\b"),
     "id_card": (r"\bid card\b|\bidentity card\b", r"\bemployee id\b|\bemp id\b|\bstudent id\b", r"\baadhaa?r\b|\buidai\b",
                 r"\bblood group\b", r"\bvalid (till|upto|until)\b", r"\bdob\b|\bdate of birth\b", r"\bdesignation\b",
-                r"\bgovernment of india\b"),
+                r"\bgovernment of india\b",
+                r"(?<!\d)\d{4}\s\d{4}\s\d{4}(?!\d)"),          # a number written like an Aadhaar number
     "certificate": (r"\bcertificate\b", r"\bmark ?sheet\b|\bstatement of marks\b", r"\bboard\b", r"\broll (no|number)\b",
                     r"\bthis is to certify\b", r"\bexamination\b", r"\bmarks obtained\b", r"\bpercentage\b|\bcgpa\b",
                     r"\bconvocation\b|\bdegree\b|\bbachelor\b", r"\bresult\b"),
@@ -153,9 +154,36 @@ def _as_path(source: Union[str, os.PathLike, bytes], filename: Optional[str]) ->
     return str(source), None
 
 
+# When the model is less sure than this, clear words on the page can overrule it.
+SURE_ENOUGH = 0.70
+
+
+def text_overrules_model(model_class, model_confidence, text_class, scores):
+    """Should the words on the page overrule the model's type?
+
+    Yes only when ALL of these are true:
+      - we know how sure the model was, and it was below SURE_ENOUGH
+      - the words point to a different type
+      - that type has at least 3 keyword hits and at least 2 more than the model's type
+    """
+    if model_confidence is None or model_confidence >= SURE_ENOUGH:
+        return False
+    if text_class is None or text_class == model_class:
+        return False
+    if scores[text_class] < 3:
+        return False
+    if scores[text_class] < scores[model_class] + 2:
+        return False
+    return True
+
+
 def process_document(source: Union[str, os.PathLike, bytes], predicted_class: Optional[str] = None,
-                     filename: Optional[str] = None, mask_aadhaar: bool = True) -> Dict[str, Any]:
-    """OCR once, pick the extractor, run it, cross-check the class, return the unified envelope."""
+                     filename: Optional[str] = None, mask_aadhaar: bool = True,
+                     classifier_confidence: Optional[float] = None) -> Dict[str, Any]:
+    """OCR once, pick the extractor, run it, cross-check the class, return the unified envelope.
+
+    classifier_confidence (0 to 1) is how sure the model was. When it is low and the words on the
+    page clearly say another type, the words win and the warning class_changed_by_text is added."""
     path, tmp = _as_path(source, filename)
     try:
         try:
@@ -175,6 +203,9 @@ def process_document(source: Union[str, os.PathLike, bytes], predicted_class: Op
                         "ocr_confidence": round(ocr.mean_conf, 1), "page_count": ocr.page_count,
                         "raw_text": ocr.text, "keyword_scores": scores}
             warnings.append(f"class_guessed_from_text:{doc_type}")
+        elif text_overrules_model(doc_type, classifier_confidence, guessed, scores):
+            warnings.append(f"class_changed_by_text:{doc_type}>{guessed}")
+            doc_type = guessed
         elif guessed and guessed != doc_type and scores[guessed] >= scores[doc_type] + 3:
             warnings.append(f"classifier_text_mismatch: model said {doc_type}, text looks like {guessed}")
 
@@ -196,7 +227,8 @@ def process_document(source: Union[str, os.PathLike, bytes], predicted_class: Op
             apply_cross_checks(out, ocr)
         if warnings:
             out["warnings"] = warnings + out.get("warnings", [])
-            if any(w.startswith("classifier_text_mismatch") for w in warnings) and out["extraction_status"] == "success":
+            changed = any(w.startswith("classifier_text_mismatch") or w.startswith("class_changed_by_text") for w in warnings)
+            if changed and out["extraction_status"] == "success":
                 out["extraction_status"] = "needs_review"
         out["keyword_scores"] = scores
         ag = ocr.agreement

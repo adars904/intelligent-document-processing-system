@@ -166,7 +166,8 @@ def run_pipeline(path, filename, document_type):
         predicted_class = document_type
 
     # Aadhaar numbers are always masked in the result.
-    result = process_document(str(path), predicted_class=predicted_class, filename=filename, mask_aadhaar=True)
+    result = process_document(str(path), predicted_class=predicted_class, filename=filename,
+                              mask_aadhaar=True, classifier_confidence=classifier_confidence)
 
     return {
         "result": result,
