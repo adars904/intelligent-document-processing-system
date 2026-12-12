@@ -9,6 +9,18 @@
 
 ---
 
+## Live demo
+
+[![Watch the demo video](https://img.youtube.com/vi/l3bE4Cyq19w/hqdefault.jpg)](https://youtu.be/l3bE4Cyq19w)
+
+**[Watch the demo video](https://youtu.be/l3bE4Cyq19w)**: sign-in, upload, the Check page and the Needs attention queue, using sample documents.
+
+The app runs in a Docker container on an Azure virtual machine. To save cost the machine is switched off when nobody
+is using it, so the video is the quickest way to see it. You can also run it yourself in a few minutes
+([Installation](#8-installation)) or put your own copy online with [docs/deploy.md](docs/deploy.md).
+
+---
+
 ## 1. Project overview
 
 **The problem.** Businesses, colleges and banks still receive invoices, application forms, résumés, ID cards and
@@ -31,7 +43,7 @@ reads and prefers a needless review to a silent mistake.
 | Document types | 5 (invoice, résumé, ID card, certificate, form) |
 | Classifier accuracy | 88.7 % (858 test images) |
 | Field accuracy | 89.5 % on 50 unseen generated documents |
-| Current state | Classification, OCR, extraction, REST API, database and the review web app work. Sign-in works (each person sees only their own documents). Roles, https and accuracy on real scans are still open |
+| Current state | Classification, OCR, extraction, REST API, database, the review web app, sign-in (each person sees only their own documents) and a Docker deployment (demo hosted on Azure) work. Roles, https and accuracy on real scans are still open |
 
 ### The web app
 
@@ -60,10 +72,13 @@ The documents in these screenshots are generated samples, not real people's reco
 - **Human-in-the-loop by design:** every result carries `extraction_status` and `warnings`.
 - **Review web app:** upload, check, correct, confirm and delete documents. Doubtful details are boxed in amber with a plain sentence that says why.
 - **Words can overrule a doubtful model:** if the classifier is under 70 % sure and the words on the page clearly point to another type, the words win, and the page says so.
+- **Sign-in and private documents:** each person has an account and only sees, edits and deletes their own documents. Passwords are saved as salted hashes, and repeated wrong passwords lock the account for a few minutes.
 - **Audit log:** every upload, edit, confirmation and re-read records who did it and what changed.
 - **Saved to a database** (SQLite by default, MySQL by setting one variable). The same file is never read twice.
 - **Privacy by default:** Aadhaar numbers are masked (`XXXX XXXX 1234`).
-- **Automated tests** that run on every push through GitHub Actions.
+- **Project page:** the first page explains what the system does, how it works and which kinds of organisation can use it.
+- **Docker image and deployment guide:** one container holds the API, the web app, OCR and the model; a yellow demo notice can be switched on for public demos.
+- **Automated tests** that run on every push through GitHub Actions (documents, review queue, sign-in and privacy between users).
 
 ---
 
@@ -106,6 +121,8 @@ Complete field lists: [docs/extraction.md](docs/extraction.md).
 | Testing and CI | pytest, GitHub Actions |
 | API and database | FastAPI, SQLAlchemy, SQLite (default) or MySQL (PyMySQL) |
 | Web app | Plain HTML, CSS and JavaScript served by the API, no build step |
+| Sign-in | Salted PBKDF2 password hashes, session cookie (`HttpOnly`) |
+| Deployment | Docker; the demo runs on an Azure virtual machine (Cloud Run and other options in the guide) |
 
 ---
 
@@ -245,6 +262,16 @@ python -m pytest api/tests extraction -q
 
 The tests replace the model and the OCR with small fakes, so they run in a few seconds and need neither.
 
+### Run it with Docker
+
+```bash
+docker build -t docai .
+docker run -p 8080:8080 -e DEMO_MODE=1 docai
+```
+
+Then open **http://localhost:8080/**. The image already contains Tesseract, Poppler and TensorFlow, and downloads the
+model while it is built. Data is kept inside the container unless you mount a folder; see [docs/deploy.md](docs/deploy.md).
+
 Training and evaluation commands: [docs/development.md](docs/development.md). Putting a demo online: [docs/deploy.md](docs/deploy.md).
 
 ---
@@ -265,7 +292,9 @@ Training and evaluation commands: [docs/development.md](docs/development.md). Pu
 ├── docs/                  architecture, dataset, classifier, OCR, extraction, API, development guide
 │   └── images/            screenshots used in this README
 ├── .github/workflows/     continuous integration
-├── requirements.txt
+├── Dockerfile             one image with the API, web app, OCR and model download
+├── requirements.txt       packages for development and training
+├── requirements-deploy.txt   smaller list used inside the Docker image
 └── LICENSE
 ```
 
@@ -292,14 +321,14 @@ Training and evaluation commands: [docs/development.md](docs/development.md). Pu
 - [x] Phase 3 — OCR
 - [x] Phase 4 — Extraction for all five classes
 - [ ] Phase 5 — Confidence scoring that combines classifier and extraction signals
-- [x] Phase 6 — REST API (FastAPI), database, review queue, audit log *(model versioning and login/roles still open)*
+- [x] Phase 6 — REST API (FastAPI), database, review queue, audit log *(model versioning and roles still open)*
 - [x] Phase 7 — Review web app (plain HTML, CSS and JavaScript, no build step)
 - [ ] Phase 8 — Test set of real scans, adversarial cases, failure-mode report
 - [ ] Phase 9 — Integration, documentation, asynchronous job queue
 - [x] Sign-in, with each person seeing only their own documents
 - [ ] Roles (for example a reviewer who can see everything) and https
 - [ ] Retrain the classifier on real documents collected through the review step
-- [ ] Deployment
+- [x] Deployment: Docker image, deployment guide, demo hosted on Azure
 
 ---
 
@@ -314,7 +343,7 @@ Training and evaluation commands: [docs/development.md](docs/development.md). Pu
 | [Extraction](docs/extraction.md) | Schemas, verification checks, results, failure modes |
 | [API](docs/api.md) | Endpoints, database, setup, examples |
 | [Development guide](docs/development.md) | Setup, running, training, evaluation |
-| [Deployment](docs/deploy.md) | Put a public demo online with Docker, Cloud Run or a small server |
+| [Deployment](docs/deploy.md) | Put a demo online with Docker: Azure virtual machine example, Cloud Run, any server |
 
 ---
 

@@ -70,10 +70,42 @@ docker build -t docai .
 docker run -d --name docai --restart unless-stopped -p 80:8080 -e DEMO_MODE=1 docai
 ```
 
-Open `http://YOUR_SERVER_IP/`. For a server with less memory, build without TensorFlow:
+Open `http://YOUR_SERVER_IP/`. To **keep accounts and documents when you update the app**, store them in a folder on the
+server instead of inside the container:
+
+```
+mkdir -p ~/docai-data
+sudo chown 1000:1000 ~/docai-data
+docker run -d --name docai --restart unless-stopped -p 80:8080 -e DEMO_MODE=1 \
+  -e DATABASE_URL=sqlite:////data/docai.db -e UPLOAD_DIR=/data/uploads -v ~/docai-data:/data docai
+```
+
+To update later: `git pull`, `docker build -t docai .`, `docker rm -f docai`, then the same `docker run` line.
+
+For a server with less memory, build without TensorFlow:
 `docker build --build-arg INSTALL_TENSORFLOW=0 -t docai .` (the type is then worked out from the words).
 
 For `https://`, put a small web server such as Caddy in front of it.
+
+### Example: an Azure virtual machine (Azure for Students)
+
+This is how the demo was put online. Azure for Students gives US$100 of credit without a card, to a student with a school
+account. Check Azure's current pages for limits and prices.
+
+1. In the Azure portal open **Virtual machines**, then **Create**, then **Azure virtual machine**.
+2. **Image:** Ubuntu Server 24.04 LTS, x64. **Size:** at least 4 GiB of memory (the demo used `B2s_v2`: 2 vCPUs, 8 GiB, about
+   US$70 a month if it runs all the time). **Authentication:** SSH public key (download the `.pem` file when asked).
+   **Inbound ports:** SSH (22) and HTTP (80).
+3. Student subscriptions only allow some regions. If validation says a region is disallowed, choose another region.
+   If a size says it is not supported in zone 1, set **Availability options** to **No infrastructure redundancy required**.
+4. Connect: `ssh -i path/to/key.pem azureuser@VM_IP`
+5. Install Docker: `curl -fsSL https://get.docker.com | sudo sh`
+6. Run the commands of Option B above, with `sudo` before each `docker` command.
+7. Open `http://VM_IP/`.
+
+To save credit, **Stop** the VM in the portal when nobody needs the demo and check that the status says *Stopped
+(deallocated)*. The container starts again by itself when the VM starts. The public IP address can change after a restart
+unless you make it static.
 
 ## Option C: Render free plan (limited)
 
@@ -100,7 +132,7 @@ Docker documentation for how to set build arguments). A free service also goes t
 
 ## What was tested
 
-The packages in `requirements-deploy.txt`, the files the image copies, the model download step, and the app were run from a
-clean environment, with and without the model, including PDF input. The Docker image itself could not be built in the
-environment used to write this guide, so the first build on your computer or in Cloud Run may need a small fix. If it
-fails, the error message names the line of the `Dockerfile`.
+The image was built and run on an Azure virtual machine (Ubuntu 24.04, x64). The health page reported
+`"model_found":true`, and creating accounts, uploading a document and keeping each person's documents private were
+checked in a browser. Cloud Run and Render were not tried, so those steps may need small changes. If a build fails, the
+error message names the line of the `Dockerfile`.
