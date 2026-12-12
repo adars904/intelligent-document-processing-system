@@ -54,7 +54,7 @@ function appShell(active, bodyHtml) {
   html += navLink("upload", active, "#/upload", "↑", "Upload documents", "");
   html += navLink("attention", active, "#/attention", "!", "Needs attention", badge);
   html += '</nav>';
-  html += '<div class="sidebar-foot">Results are saved to your database. Every change is recorded.</div>';
+  html += '<div class="sidebar-foot">Only you can see your documents. Every change is recorded.</div>';
   html += '</aside>';
   html += '<div class="main">';
   html += '<div class="topbar"><span class="who">Signed in as <b>' + escapeHtml(currentUserName) + '</b></span>';
