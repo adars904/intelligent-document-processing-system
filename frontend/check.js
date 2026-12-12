@@ -221,6 +221,24 @@ function rowsGroupHtml(title, indexes) {
   return html;
 }
 
+// One sentence that says HOW the type was decided.
+function typeSourceText(document) {
+  if (document.classifier_label !== null) {
+    var percent = Math.round(document.classifier_confidence * 100);
+    return "Type decided by the model (" + percent + "% sure).";
+  }
+  var warnings = document.warnings || [];
+  for (var i = 0; i < warnings.length; i++) {
+    if (String(warnings[i]).indexOf("class_guessed_from_text") === 0) {
+      return "Type worked out from the words on the page.";
+    }
+  }
+  if (document.document_type !== null) {
+    return "Type chosen by a person.";
+  }
+  return "The type is unknown.";
+}
+
 function previewHtml(document) {
   var address = "/documents/" + document.id + "/file";
   if (document.filename.toLowerCase().endsWith(".pdf")) {
@@ -445,9 +463,11 @@ async function showCheck(idText) {
 
   var html = '<a class="link" href="#/attention">← Back to the list</a>';
   html += '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px">';
-  html += '<h1 class="page-title">Check the details</h1>' + statusPill(checkDocument) + '</div>';
-  html += '<p class="page-sub">' + escapeHtml(checkDocument.filename) + ' · ' + typeName(checkDocument.document_type) +
-          ' · uploaded by ' + escapeHtml(checkDocument.uploaded_by) + ' ' + timeAgo(checkDocument.created_at) + '</p>';
+  html += '<h1 class="page-title">Check the details</h1>' + statusPill(checkDocument);
+  html += '<span class="pill pill-type">' + typeName(checkDocument.document_type) + '</span></div>';
+  html += '<p class="page-sub">' + escapeHtml(checkDocument.filename) +
+          ' · uploaded by ' + escapeHtml(checkDocument.uploaded_by) + ' ' + timeAgo(checkDocument.created_at) + '<br>' +
+          typeSourceText(checkDocument) + '</p>';
 
   html += '<div class="check-layout">';
 
