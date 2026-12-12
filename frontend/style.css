@@ -59,6 +59,7 @@ h1, h2, h3, p { margin: 0; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .btn-danger { color: #B42318; border-color: #F1B8B2; }
 .btn-danger:hover { background: #FEF3F2; border-color: #B42318; }
+.btn-small { height: 34px; padding: 0 14px; font-size: 13px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .error-box { background: var(--red-bg); color: var(--red-text); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }

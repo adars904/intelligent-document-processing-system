@@ -50,6 +50,7 @@ function attentionRowsHtml() {
     html += '</div>';
     html += '<div class="attn-time">' + timeAgo(doc.created_at) + '</div>';
     html += '<a class="btn btn-primary" href="#/check/' + doc.id + '">Check now</a>';
+    html += '<button class="btn btn-danger delete-row" data-id="' + doc.id + '" data-name="' + escapeHtml(doc.filename) + '">Delete</button>';
     html += '</div>';
   }
 
@@ -66,6 +67,20 @@ function drawAttentionList() {
   var tabs = document.querySelectorAll("#attention-tabs .tab");
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].onclick = onTabClicked;
+  }
+
+  var deleteButtons = document.querySelectorAll("#attention-list .delete-row");
+  for (var j = 0; j < deleteButtons.length; j++) {
+    deleteButtons[j].onclick = onAttentionDeleteClicked;
+  }
+}
+
+async function onAttentionDeleteClicked() {
+  var id = this.getAttribute("data-id");
+  var name = this.getAttribute("data-name");
+  var deleted = await deleteDocumentAfterAsking(id, name);
+  if (deleted) {
+    showAttention();        // load the page again so the counts are right
   }
 }
 

@@ -83,3 +83,21 @@ function showToast(message) {
 function hideToast() {
   el("toast").classList.add("hidden");
 }
+
+// ---------------------------------------------------------------- deleting a document
+// Used by the Check page and by the lists. Asks first, then deletes.
+// Returns true when the document was deleted, false when the person said no or it failed.
+async function deleteDocumentAfterAsking(id, filename) {
+  var sure = confirm("Delete " + filename + " for good? This cannot be undone.");
+  if (!sure) {
+    return false;
+  }
+  try {
+    await callApi("/documents/" + id, { method: "DELETE" });
+  } catch (error) {
+    showToast(error.message);
+    return false;
+  }
+  showToast("The document was deleted.");
+  return true;
+}

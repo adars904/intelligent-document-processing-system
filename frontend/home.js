@@ -51,7 +51,7 @@ function recentRowsHtml(documents) {
   if (documents.length === 0) {
     return '<div class="empty">No documents yet. <a class="link" href="#/upload">Upload your first one</a>.</div>';
   }
-  var html = '<table><thead><tr><th>Document</th><th>Type</th><th>Status</th><th>Uploaded by</th><th>When</th><th></th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>Document</th><th>Type</th><th>Status</th><th>Uploaded by</th><th>When</th><th></th><th></th></tr></thead><tbody>';
   for (var i = 0; i < documents.length; i++) {
     var doc = documents[i];
     var action = "View";
@@ -65,6 +65,7 @@ function recentRowsHtml(documents) {
     html += '<td>' + escapeHtml(doc.uploaded_by) + '</td>';
     html += '<td class="muted">' + timeAgo(doc.created_at) + '</td>';
     html += '<td><a class="link" href="#/check/' + doc.id + '">' + action + ' →</a></td>';
+    html += '<td><button class="btn btn-danger btn-small delete-row" data-id="' + doc.id + '" data-name="' + escapeHtml(doc.filename) + '">Delete</button></td>';
     html += '</tr>';
   }
   html += '</tbody></table>';
@@ -104,4 +105,18 @@ async function showHome() {
   html += '<div class="card mt"><h3>Recent documents</h3>' + recentRowsHtml(recent.items) + '</div>';
 
   renderApp("home", html);
+
+  var deleteButtons = document.querySelectorAll(".delete-row");
+  for (var i = 0; i < deleteButtons.length; i++) {
+    deleteButtons[i].onclick = onHomeDeleteClicked;
+  }
+}
+
+async function onHomeDeleteClicked() {
+  var id = this.getAttribute("data-id");
+  var name = this.getAttribute("data-name");
+  var deleted = await deleteDocumentAfterAsking(id, name);
+  if (deleted) {
+    showHome();             // load the page again so the numbers are right
+  }
 }

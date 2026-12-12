@@ -429,34 +429,15 @@ function onSkipClicked() {
 function removeHtml() {
   var html = '<div class="card" style="margin-top:20px"><h3>Remove this document</h3>';
   html += '<p class="muted small" style="margin-bottom:12px">This deletes the details, the history and the saved file. It cannot be undone.</p>';
-  html += '<button class="btn btn-danger" id="delete-button">Delete this document</button>';
-  html += '<div id="delete-error" class="error-box hidden"></div></div>';
+  html += '<button class="btn btn-danger" id="delete-button">Delete this document</button></div>';
   return html;
 }
 
 async function onDeleteClicked() {
-  var sure = confirm("Delete " + checkDocument.filename + " for good? This cannot be undone.");
-  if (!sure) {
-    return;
+  var deleted = await deleteDocumentAfterAsking(checkDocument.id, checkDocument.filename);
+  if (deleted) {
+    location.hash = "#/home";
   }
-
-  var button = el("delete-button");
-  button.disabled = true;
-  button.textContent = "Deleting…";
-  el("delete-error").classList.add("hidden");
-
-  try {
-    await callApi("/documents/" + checkDocument.id, { method: "DELETE" });
-  } catch (error) {
-    el("delete-error").textContent = error.message;
-    el("delete-error").classList.remove("hidden");
-    button.disabled = false;
-    button.textContent = "Delete this document";
-    return;
-  }
-
-  showToast("The document was deleted.");
-  location.hash = "#/home";
 }
 
 // ---------------------------------------------------------------- the page
