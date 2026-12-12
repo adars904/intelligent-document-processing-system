@@ -37,7 +37,6 @@ def test_copy_has_clean_config_and_untouched_weights(tmp_path, monkeypatch):
         assert json.loads(copy.read("config.json"))["config"]["layers"][0]["config"]["units"] == 5
         assert copy.read("model.weights.h5") == b"pretend these are the learned numbers"
 
-    # the original file is not changed
     with zipfile.ZipFile(model_path) as original:
         assert "quantization_config" in original.read("config.json").decode()
 

@@ -1,5 +1,3 @@
-// text.js - turns the system's technical words into plain English.
-// Nothing here talks to the API. These are small, separate helper functions.
 
 var TYPE_NAMES = {
   invoice: "Invoice",
@@ -18,7 +16,6 @@ function typeName(documentType) {
   return "Unknown type";
 }
 
-// The little word before a name: "an" before a vowel (an Invoice, an ID document), otherwise "a" (a Form).
 function articleFor(name) {
   var first = name.charAt(0).toUpperCase();
   if (first === "A" || first === "E" || first === "I" || first === "O" || first === "U") {
@@ -27,7 +24,6 @@ function articleFor(name) {
   return "a";
 }
 
-// A coloured label for the state of a document. It always contains words.
 function statusPill(document) {
   if (document.reviewed) {
     return '<span class="pill pill-done">Checked</span>';
@@ -41,7 +37,6 @@ function statusPill(document) {
   return '<span class="pill pill-check">Needs a check</span>';
 }
 
-// "invoice_number" becomes "Invoice number". A few short words stay in capitals.
 function niceName(key) {
   var special = { gstin: "GSTIN", pan: "PAN", po_number: "PO number", id_number: "ID number", dob: "Date of birth", url: "Link" };
   if (special[key]) {
@@ -51,7 +46,6 @@ function niceName(key) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-// "5 minutes ago". The API sends the time in UTC; SQLite may leave off the "Z", so we add it.
 function timeAgo(isoText) {
   if (!isoText) {
     return "";
@@ -77,12 +71,10 @@ function timeAgo(isoText) {
   return days + (days === 1 ? " day ago" : " days ago");
 }
 
-// Warnings that only describe something the system repaired. People do not need to see them.
 function isInfoWarning(warning) {
   return String(warning).indexOf("info:") === 0;
 }
 
-// One plain sentence for a warning. The sentence says what the problem is.
 function plainSentence(warning) {
   var text = String(warning);
 
@@ -149,8 +141,6 @@ function plainSentence(warning) {
   return "This needs a quick look.";
 }
 
-// Like plainSentence, but starts with the name of the detail, so a list of
-// documents can say WHICH detail is doubtful: "GSTIN was read two different ways..."
 function sentenceWithSubject(warning) {
   var sentence = plainSentence(warning);
   var text = String(warning);
@@ -171,14 +161,11 @@ function sentenceWithSubject(warning) {
   return sentence;
 }
 
-// Some warnings are only a note about HOW the system worked, not a problem with the details.
-// They are shown in small grey text, never in the amber box.
 function isNoteOnly(warning) {
   var text = String(warning);
   return text.indexOf("class_guessed_from_text") === 0 || text.indexOf("classifier_failed") === 0;
 }
 
-// The warnings a person should see (without the "info:" ones).
 function visibleWarnings(document) {
   var result = [];
   var warnings = document.warnings || [];
@@ -190,7 +177,6 @@ function visibleWarnings(document) {
   return result;
 }
 
-// Only the warnings that are real problems (no notes).
 function problemWarnings(document) {
   var result = [];
   var warnings = visibleWarnings(document);
@@ -202,7 +188,6 @@ function problemWarnings(document) {
   return result;
 }
 
-// One sentence that explains why a document is waiting for a check.
 function mainReason(document) {
   var warnings = problemWarnings(document);
   if (warnings.length > 0) {
@@ -215,7 +200,6 @@ function mainReason(document) {
   return "This needs a quick look.";
 }
 
-// The technical text, shown small under the sentence for people who want it.
 function technicalText(document) {
   var warnings = problemWarnings(document);
   if (warnings.length > 0) {

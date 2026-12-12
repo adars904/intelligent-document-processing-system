@@ -1,7 +1,4 @@
-// overview.js - the public "Overview" page. It explains the product in plain words.
-// It does not talk to the API. Everything here is fixed text.
 
-// "works" lists what the system does today. "next" lists what is planned but not built.
 var INDUSTRIES = [
   { name: "Banks and financial institutions", text: "Customer onboarding, loan paperwork and invoices.",
     works: ["Invoices", "ID documents", "Forms"], next: ["Loan applications (read as forms today)"] },
@@ -33,8 +30,6 @@ var DOCUMENT_TYPE_TEXT = [
   { name: "Certificates", text: "Holder, institution, roll number, marks, result and subject-wise marks." }
 ];
 
-// Scroll smoothly to a part of this page. (We cannot use "#how" links, because the
-// address after # is used to choose the page.)
 function scrollToSection(id) {
   var target = el(id);
   if (target !== null) {
@@ -83,7 +78,6 @@ function showOverview() {
 
   html += '<div class="wrap">';
 
-  // hero
   html += '<div class="hero"><div>';
   html += '<div class="eyebrow">Reads documents. Checks its own work. Asks a person when unsure.</div>';
   html += '<h1>Turn scanned documents into clean, checked data</h1>';
@@ -100,14 +94,12 @@ function showOverview() {
   html += '<p class="small" style="margin-top:12px;color:var(--amber-text)">One detail needs a quick look before this is saved.</p>';
   html += '</div></div>';
 
-  // facts
   html += '<div class="grid grid-3" style="margin-bottom:8px">';
   html += '<div class="card"><div class="stat-number">5</div><div class="stat-label">document types read</div></div>';
   html += '<div class="card"><div class="stat-number">2×</div><div class="stat-label">text is read twice to catch mistakes</div></div>';
   html += '<div class="card"><div class="stat-number">Masked</div><div class="stat-label">Aadhaar numbers hidden by default</div></div>';
   html += '</div>';
 
-  // how it works
   html += '<div class="section" id="how"><h2>How it works</h2><p class="lead">Three steps. You only spend time on the documents that need it.</p>';
   html += '<div class="grid grid-3">';
   html += '<div class="card"><div class="num">1</div><h3>Upload</h3><p class="muted">Drop in scans, photos or PDFs. One at a time or in batches.</p></div>';
@@ -115,16 +107,13 @@ function showOverview() {
   html += '<div class="card"><div class="num">3</div><h3>You check what is flagged</h3><p class="muted">Clear documents are ready to use. Uncertain ones wait for a person, who confirms or fixes them and saves to your database.</p></div>';
   html += '</div></div>';
 
-  // document types
   html += '<div class="section" id="types"><h2>Five document types, read today</h2><p class="lead">Each type has a fixed list of details, so the results are always laid out the same way.</p>';
   html += documentTypesHtml() + '</div>';
 
-  // industries
   html += '<div class="section" id="who"><h2>Built for teams that handle paperwork</h2><p class="lead">Where Document AI fits today, and what is planned next. Green means it works now.</p>';
   html += industriesHtml();
   html += '<p class="muted small" style="margin-top:16px">Accuracy depends on scan quality. Important decisions should always have a person in the loop, which is why uncertain results are sent for checking.</p></div>';
 
-  // trust
   html += '<div class="section" id="trust"><h2>Built to be trusted</h2><p class="lead">Mistakes in financial and identity records are costly, so the system is cautious by design.</p>';
   html += '<div class="grid grid-3">';
   html += '<div class="card"><h3>Every result is checked</h3><p class="muted">Totals must add up, marks must match, and ID numbers must pass their own check digits.</p></div>';

@@ -1,6 +1,4 @@
-// home.js - the Home page: two big actions, three numbers, two charts and the latest documents.
 
-// One bar per document type. The bar length shows the count; the number is written beside it.
 function typeBarsHtml(stats) {
   var biggest = 1;
   for (var i = 0; i < TYPE_ORDER.length; i++) {
@@ -24,7 +22,6 @@ function typeBarsHtml(stats) {
   return html;
 }
 
-// One long bar split into Ready and Needs a check.
 function readySplitHtml(stats) {
   if (stats.total === 0) {
     return '<p class="muted">Nothing to show yet.</p>';

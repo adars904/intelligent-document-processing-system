@@ -13,8 +13,6 @@ from api import config
 from api.classifier import classify
 from api.models import AuditLog, Document
 
-# The extraction code is in the extraction/ folder and its files import each other
-# by name, so we add that folder to Python's search path before importing it.
 sys.path.insert(0, str(config.EXTRACTION_DIR))
 from router import process_document  # noqa: E402
 
@@ -27,7 +25,6 @@ class EditError(Exception):
     """The requested edit cannot be done (unknown field or nothing to change)."""
 
 
-# ---------------------------------------------------------------- checking the upload
 
 def get_extension(filename):
     """Return the file ending in lower case, for example '.pdf'. Empty if there is none."""
@@ -66,7 +63,6 @@ def check_upload(filename, file_bytes):
     return extension
 
 
-# ---------------------------------------------------------------- saving the file
 
 def make_hash(file_bytes):
     """A fingerprint of the file. The same file always gives the same text."""
@@ -90,7 +86,6 @@ def find_duplicate(db, file_hash):
     return db.query(Document).filter(Document.file_hash == file_hash).first()
 
 
-# ---------------------------------------------------------------- audit log
 
 def add_audit(db, document_id, action, field_name, old_value, new_value, changed_by):
     """Add one line to the audit log. The caller saves it with db.commit()."""
@@ -110,7 +105,6 @@ def get_history(db, document_id):
     return db.query(AuditLog).filter(AuditLog.document_id == document_id).order_by(AuditLog.id).all()
 
 
-# ---------------------------------------------------------------- identify only
 
 def identify_upload(filename, file_bytes):
     """Only ask the model what kind of document this is. Nothing is saved.
@@ -120,7 +114,6 @@ def identify_upload(filename, file_bytes):
     """
     extension = check_upload(filename, file_bytes)
 
-    # Work on a temporary copy that is deleted at the end.
     handle, temp_path = tempfile.mkstemp(suffix=extension)
     try:
         with os.fdopen(handle, "wb") as temp_file:
@@ -140,7 +133,6 @@ def identify_upload(filename, file_bytes):
         os.remove(temp_path)
 
 
-# ---------------------------------------------------------------- the main pipeline
 
 def run_pipeline(path, filename, document_type):
     """Classify the document, then read it and extract its fields.
@@ -156,7 +148,6 @@ def run_pipeline(path, filename, document_type):
         try:
             classifier_label, classifier_confidence = classify(path)
         except Exception as error:
-            # Keep the note short. The full error can be several screens long.
             first_line = str(error).strip().split("\n")[0]
             if len(first_line) > 150:
                 first_line = first_line[:150] + "..."
@@ -165,7 +156,6 @@ def run_pipeline(path, filename, document_type):
     else:
         predicted_class = document_type
 
-    # Aadhaar numbers are always masked in the result.
     result = process_document(str(path), predicted_class=predicted_class, filename=filename,
                               mask_aadhaar=True, classifier_confidence=classifier_confidence)
 
@@ -211,7 +201,6 @@ def process_upload(db, filename, file_bytes, uploaded_by, document_type=None):
     """The whole upload flow. Returns (document, already_uploaded)."""
     extension = check_upload(filename, file_bytes)
 
-    # Same file uploaded before? Return the saved result instead of reading it again.
     file_hash = make_hash(file_bytes)
     existing = find_duplicate(db, file_hash)
     if existing is not None:
@@ -223,7 +212,6 @@ def process_upload(db, filename, file_bytes, uploaded_by, document_type=None):
     return document, False
 
 
-# ---------------------------------------------------------------- reading a document again
 
 def reprocess_document(db, document, document_type, changed_by):
     """Run the pipeline again on the saved file, optionally with a type chosen by a person.
@@ -259,7 +247,6 @@ def reprocess_document(db, document, document_type, changed_by):
     return document
 
 
-# ---------------------------------------------------------------- editing and approving
 
 def mask_aadhaar_number(text):
     """If the text is a 12-digit Aadhaar number, hide all but the last 4 digits."""
@@ -284,13 +271,10 @@ def edit_document(db, document, new_fields, changed_by):
     if len(new_fields) == 0:
         raise EditError("No fields were sent.")
 
-    # Only fields the document already has can be edited.
     for field_name in new_fields:
         if field_name not in document.fields:
             raise EditError("'" + field_name + "' is not a field of this document.")
 
-    # Work on a copy. Assigning a new dictionary at the end is how the
-    # database notices that the JSON column has changed.
     updated_fields = dict(document.fields)
     something_changed = False
 
@@ -318,16 +302,13 @@ def delete_document(db, document):
     file_path = document.file_path
     document_id = document.id
 
-    # 1. the history lines first (they point to the document)
     history_lines = db.query(AuditLog).filter(AuditLog.document_id == document_id).all()
     for line in history_lines:
         db.delete(line)
 
-    # 2. the document itself
     db.delete(document)
     db.commit()
 
-    # 3. the saved original file. A missing file is not a problem.
     if file_path and os.path.exists(file_path):
         try:
             os.remove(file_path)

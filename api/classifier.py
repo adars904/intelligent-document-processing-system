@@ -8,7 +8,6 @@ from PIL import Image
 
 from api import config
 
-# The model is large, so we load it once, the first time it is needed, and keep it.
 _model = None
 
 
@@ -65,7 +64,6 @@ def get_model():
         try:
             _model = tf.keras.models.load_model(config.MODEL_PATH)
         except Exception as error:
-            # An older Keras cannot read the file. Try the cleaned copy. Any other problem is a real error.
             if "quantization_config" not in str(error):
                 raise
             _model = tf.keras.models.load_model(make_old_keras_copy())
@@ -104,7 +102,6 @@ def prepare_image(file_path):
 
     picture = open_first_page(file_path).convert("RGB")
     numbers = np.array(picture, dtype="float32")   # values 0 to 255
-    # The same resize call that was used when the model was trained.
     numbers = tf.image.resize(numbers, (config.IMAGE_SIZE, config.IMAGE_SIZE)).numpy()
     return numbers.reshape(1, config.IMAGE_SIZE, config.IMAGE_SIZE, 3)
 

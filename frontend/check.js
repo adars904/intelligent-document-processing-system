@@ -1,20 +1,12 @@
-// check.js - the "Check a document" page.
-// Left: the original document. Right: the details the system found.
-// Details the system was unsure about are boxed in amber and listed first.
 
 var checkDocument = null;     // the document being checked
 var checkRows = [];           // one row for every detail shown on the right
 
-// ---------------------------------------------------------------- turning fields into rows
-// A document's "fields" can be simple (invoice_number: "INV-1"), nested
-// (personal_information: { email: ... }) or a list (key_values for forms).
-// A row is one line on the screen. "path" says where its value lives inside the fields.
 
 function isSimpleValue(value) {
   return value === null || typeof value !== "object";
 }
 
-// Turn an object like {a: 1, b: "x"} into the text "1 · x". Used for read-only lists.
 function summarizeObject(item) {
   if (isSimpleValue(item)) {
     return String(item);
@@ -29,7 +21,6 @@ function summarizeObject(item) {
   return parts.join(" · ");
 }
 
-// A short text for a list or object that is shown read-only.
 function describeNested(value) {
   if (Array.isArray(value)) {
     if (value.length === 0) {
@@ -52,7 +43,6 @@ function addRow(path, label, names, value, editable, text) {
   checkRows.push({ path: path, label: label, names: names, value: value, editable: editable, text: text, reason: "" });
 }
 
-// Counts that the system works out by itself. A person should not edit them.
 var HIDDEN_KEYS = ["filled_count", "empty_count"];
 
 function buildRows(fields) {
@@ -69,7 +59,6 @@ function buildRows(fields) {
 
     } else if (Array.isArray(value)) {
       if (key === "key_values") {
-        // forms: every printed label with its value
         for (var i = 0; i < value.length; i++) {
           var entry = value[i];
           var label = entry.label || ("Item " + (i + 1));
@@ -88,14 +77,12 @@ function buildRows(fields) {
           }
           addRow([key, j], heading, [key], null, false, summarizeObject(value[j]));
         }
-        // a list of plain words (for example skills) is shown as one line
         if (isSimpleValue(value[0])) {
           addRow([key], niceName(key), [key], null, false, value.join(", "));
         }
       }
 
     } else {
-      // a nested object, for example personal_information
       for (var sub in value) {
         var subValue = value[sub];
         var rowLabel = niceName(key) + " – " + niceName(sub);
@@ -109,10 +96,7 @@ function buildRows(fields) {
   }
 }
 
-// ---------------------------------------------------------------- finding the doubtful details
 
-// Does this warning talk about this row? We compare the row's names with the
-// word before the colon, and with the words after it (a comma separated list).
 function warningMatchesRow(warning, row) {
   var text = String(warning);
   var position = text.indexOf(":");
@@ -136,8 +120,6 @@ function warningMatchesRow(warning, row) {
   return false;
 }
 
-// Fill in row.reason for doubtful rows. Return the other warnings, split into
-// real problems (amber box) and notes about how the system worked (small grey text).
 function markDoubtfulRows(document) {
   var warnings = visibleWarnings(document);
   var used = [];
@@ -181,7 +163,6 @@ function markDoubtfulRows(document) {
   return { problems: problems, notes: notes };
 }
 
-// ---------------------------------------------------------------- drawing the rows
 
 function inputText(value) {
   if (value === null || value === undefined) {
@@ -221,7 +202,6 @@ function rowsGroupHtml(title, indexes) {
   return html;
 }
 
-// One sentence that says HOW the type was decided.
 function typeSourceText(document) {
   var warnings = document.warnings || [];
   for (var w = 0; w < warnings.length; w++) {
@@ -287,9 +267,7 @@ function historyHtml(entries) {
   return html;
 }
 
-// ---------------------------------------------------------------- saving
 
-// Put a new value into a copy of the fields, following the row's path.
 function setValueAtPath(updates, originalFields, path, newValue) {
   var topKey = path[0];
   if (path.length === 1) {
@@ -306,7 +284,6 @@ function setValueAtPath(updates, originalFields, path, newValue) {
   target[path[path.length - 1]] = newValue;
 }
 
-// Compare every input with the original value. Return only what changed.
 function collectChanges() {
   var updates = {};
   var count = 0;
@@ -373,7 +350,6 @@ async function onConfirmClicked() {
   location.hash = "#/attention";
 }
 
-// "Read again": run the pipeline again on the saved file, with a type chosen by the person.
 async function onReadAgainClicked() {
   var button = el("reread-button");
   button.disabled = true;
@@ -425,7 +401,6 @@ function onSkipClicked() {
   location.hash = "#/attention";
 }
 
-// A small card at the bottom of the page for removing the document.
 function removeHtml() {
   var html = '<div class="card" style="margin-top:20px"><h3>Remove this document</h3>';
   html += '<p class="muted small" style="margin-bottom:12px">This deletes the details, the history and the saved file. It cannot be undone.</p>';
@@ -440,7 +415,6 @@ async function onDeleteClicked() {
   }
 }
 
-// ---------------------------------------------------------------- the page
 
 async function showCheck(idText) {
   var id = parseInt(idText, 10);
@@ -492,11 +466,9 @@ async function showCheck(idText) {
 
   html += '<div class="check-layout">';
 
-  // left side: the original document
   html += '<div class="card"><h3>The document</h3><div class="preview">' + previewHtml(checkDocument) + '</div>';
   html += '<p class="muted small" style="margin-top:10px">Compare the amber details on the right with this original.</p></div>';
 
-  // right side: the details
   html += '<div>';
   html += '<div class="card">';
   if (nothingRead) {

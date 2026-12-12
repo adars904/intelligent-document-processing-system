@@ -1,5 +1,3 @@
-// upload.js - the Upload page: choose a type (or leave it on automatic), add files,
-// and watch each file go through the steps.
 
 var STEP_NAMES = ["Identify", "Read", "Fill in", "Check"];
 var MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -10,7 +8,6 @@ var uploadItems = [];       // one entry for every file the person added
 var queueIsRunning = false;
 var stepTimer = null;
 
-// ---------------------------------------------------------------- checks before sending
 
 function fileEnding(name) {
   var lower = name.toLowerCase();
@@ -21,7 +18,6 @@ function fileEnding(name) {
   return lower.slice(position);
 }
 
-// Return a message if the file cannot be used, or "" if it is fine.
 function problemWithFile(file) {
   if (ALLOWED_ENDINGS.indexOf(fileEnding(file.name)) === -1) {
     return "Only PDF, JPG or PNG files can be read.";
@@ -42,7 +38,6 @@ function niceSize(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-// ---------------------------------------------------------------- drawing the list of files
 
 function stepsHtml(item) {
   var html = '<div class="steps">';
@@ -59,7 +54,6 @@ function stepsHtml(item) {
   return html;
 }
 
-// The line shown right after the "Identify" step: what kind of document the model thinks this is.
 function identifiedLineHtml(item) {
   if (item.identified === "") {
     return "";                                   // not known yet
@@ -136,10 +130,7 @@ function drawUploads() {
   box.innerHTML = html;
 }
 
-// ---------------------------------------------------------------- sending the files
 
-// While a file is being read, move its highlighted step along every 1.5 seconds.
-// The API gives one answer at the end, so these steps show roughly where things are.
 function tickSteps() {
   for (var i = 0; i < uploadItems.length; i++) {
     var item = uploadItems[i];
@@ -164,7 +155,6 @@ async function sendOneFile(item) {
   item.identified = "";
   drawUploads();
 
-  // Phase 1: Identify. If the person chose a type there is nothing to ask the model.
   if (uploadType !== "") {
     item.identified = "chosen";
     item.step = 1;
@@ -191,7 +181,6 @@ async function sendOneFile(item) {
     }
   }
 
-  // Phase 2: Read, Fill in and Check (the full reading).
   var form = new FormData();
   form.append("file", item.file);
   form.append("uploaded_by", nameForApi());
@@ -211,7 +200,6 @@ async function sendOneFile(item) {
   drawUploads();
 }
 
-// Files are read one after another, so the server is never overloaded.
 async function runQueue() {
   if (queueIsRunning) {
     return;
@@ -258,7 +246,6 @@ function addFiles(fileList) {
   runQueue();
 }
 
-// ---------------------------------------------------------------- the page itself
 
 function typeChipsHtml() {
   var html = '<div class="chips" id="type-chips">';

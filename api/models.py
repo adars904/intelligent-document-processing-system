@@ -20,22 +20,18 @@ class Document(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    # The uploaded file.
     filename = Column(String(255), nullable=False)
     file_path = Column(String(500), nullable=False)
     file_hash = Column(String(64), nullable=False, index=True)   # SHA-256 of the file
 
-    # What the system decided.
     document_type = Column(String(30))                # invoice, form, resume, id_card, certificate
     status = Column(String(20), nullable=False)       # success, needs_review or failed
     reviewed = Column(Boolean, nullable=False, default=False)   # True once a person approved it
 
-    # What was extracted. JSON columns hold dictionaries and lists as they are.
     fields = Column(JSON, nullable=False)
     warnings = Column(JSON, nullable=False)
     missing_required_fields = Column(JSON, nullable=False)
 
-    # How sure the system is.
     ocr_confidence = Column(Float)
     ocr_agreement = Column(Float)
     classifier_label = Column(String(30))             # what the CNN said (can be empty)

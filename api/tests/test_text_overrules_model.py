@@ -1,5 +1,3 @@
-# Tests for the rule: when the model is not sure and the words on the page clearly say
-# another type, the words win.
 import sys
 from pathlib import Path
 

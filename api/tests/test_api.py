@@ -18,7 +18,6 @@ from api.database import Base, get_db
 from api.main import app
 
 
-# ---------------------------------------------------------------- fake pieces
 
 def fake_classify(path):
     """Pretend the CNN looked at the picture and said 'invoice'."""
@@ -45,7 +44,6 @@ def make_test_png(colour="white"):
     return buffer.getvalue()
 
 
-# ---------------------------------------------------------------- test setup
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
@@ -77,7 +75,6 @@ def upload(client, colour="white", filename="invoice.png", **extra):
     return client.post("/process", files=files, data=extra)
 
 
-# ---------------------------------------------------------------- tests
 
 def test_health(client):
     reply = client.get("/health")
@@ -128,7 +125,6 @@ def test_empty_file_is_rejected(client):
 
 
 def test_renamed_file_is_rejected(client):
-    # A text file that was renamed to .png
     files = {"file": ("fake.png", b"this is not a picture", "image/png")}
     reply = client.post("/process", files=files)
     assert reply.status_code == 400
@@ -340,7 +336,6 @@ def test_identify_when_the_model_fails_gives_no_type_and_a_short_note(client, mo
     assert len(body["note"]) < 250
 
 
-# ---------------------------------------------------------------- deleting
 
 def test_delete_removes_the_document_its_history_and_its_file(client):
     first = upload(client).json()
@@ -380,7 +375,6 @@ def test_delete_only_removes_the_chosen_document(client):
     assert client.get("/documents").json()["total"] == 1
 
 
-# ---------------------------------------------------------------- the web page is never served from an old copy
 
 def test_web_page_files_are_checked_for_freshness(client):
     reply = client.get("/app/api.js")

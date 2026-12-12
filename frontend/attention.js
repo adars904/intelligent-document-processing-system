@@ -1,5 +1,3 @@
-// attention.js - the "Needs attention" page: documents waiting for a person,
-// each with one plain sentence that explains why.
 
 var attentionFilter = "all";     // "all" or one document type
 var attentionQueue = [];         // the documents that wait for a check

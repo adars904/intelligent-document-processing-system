@@ -42,7 +42,6 @@ def get_document_or_404(db, document_id):
     return document
 
 
-# ---------------------------------------------------------------- health
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
@@ -60,7 +59,6 @@ def health(db: Session = Depends(get_db)):
     }
 
 
-# ---------------------------------------------------------------- upload and process
 
 @app.post("/process", response_model=UploadResult)
 def process(
@@ -100,7 +98,6 @@ def identify(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=str(error))
 
 
-# ---------------------------------------------------------------- reading documents
 
 @app.get("/documents", response_model=DocumentList)
 def list_documents(
@@ -152,7 +149,6 @@ def delete_document(document_id: int, db: Session = Depends(get_db)):
     return {"deleted": document_id}
 
 
-# ---------------------------------------------------------------- numbers for the dashboard
 
 def count_waiting(db, document_type=None):
     """How many documents wait for a person. Optionally only one document type."""
@@ -183,7 +179,6 @@ def get_stats(db: Session = Depends(get_db)):
     }
 
 
-# ---------------------------------------------------------------- checking by a person
 
 @app.get("/review-queue", response_model=DocumentList)
 def review_queue(
@@ -215,10 +210,7 @@ def approve_document(document_id: int, request: ApproveRequest, db: Session = De
     return service.approve_document(db, document, request.approved_by)
 
 
-# ---------------------------------------------------------------- the web page
 
-# Change this text when the web page files change. The browser treats a new address as a new file,
-# so it can never keep showing an old copy of the page.
 PAGE_VERSION = "20261212"
 
 
@@ -237,8 +229,6 @@ class FreshStaticFiles(StaticFiles):
         return response
 
 
-# The web page (HTML, CSS and JavaScript) lives in the frontend/ folder.
-# It is added last so it never hides the API paths above.
 if config.FRONTEND_DIR.exists():
     app.mount("/app", FreshStaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")
 

@@ -9,15 +9,12 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from api import config
 
 if config.DATABASE_URL.startswith("sqlite"):
-    # SQLite needs this extra setting because a web server uses several threads.
     engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False})
 else:
-    # pool_pre_ping reconnects if MySQL closed an idle connection.
     engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
-# Every table class in models.py inherits from this Base.
 Base = declarative_base()
 
 

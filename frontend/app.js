@@ -1,6 +1,3 @@
-// app.js - decides which page to show, and draws the sidebar around the app pages.
-// The address in the browser ends with something like "#/home" or "#/check/5".
-// When that part changes, route() runs and shows the matching page.
 
 function route() {
   var hash = location.hash;
@@ -27,7 +24,6 @@ function route() {
   }
 }
 
-// ---------------------------------------------------------------- the sidebar and top bar
 
 function navLink(key, active, address, icon, label, extra) {
   var cls = "";
@@ -37,7 +33,6 @@ function navLink(key, active, address, icon, label, extra) {
   return '<a class="' + cls + '" href="' + address + '"><span>' + icon + '</span>' + label + extra + '</a>';
 }
 
-// Wrap the content of a page with the sidebar and the top bar.
 function appShell(active, bodyHtml) {
   var badge = '<span id="nav-badge" class="badge hidden"></span>';
 
@@ -58,7 +53,6 @@ function appShell(active, bodyHtml) {
   return html;
 }
 
-// Draw an app page, then fill in the parts that need the browser (name box, red badge).
 function renderApp(active, bodyHtml) {
   el("root").innerHTML = appShell(active, bodyHtml);
   el("user-name").value = getUserName();
@@ -70,7 +64,6 @@ function onNameChanged() {
   saveUserName(el("user-name").value);
 }
 
-// Show how many documents are waiting for a check next to "Needs attention".
 async function refreshBadge() {
   try {
     var stats = await callApi("/stats");
@@ -85,11 +78,9 @@ async function refreshBadge() {
       badge.classList.add("hidden");
     }
   } catch (error) {
-    // the page itself will show the problem, so the badge stays quiet
   }
 }
 
-// A red box with a message, used when the API cannot be reached.
 function errorBox(message) {
   return '<div class="error-box"><b>We could not load this page.</b><br>' + escapeHtml(message) +
          '<br><span class="small">Check that the server is running (uvicorn api.main:app --reload).</span></div>';
