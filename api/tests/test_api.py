@@ -221,7 +221,7 @@ def test_original_file_can_be_downloaded(client):
 def test_home_page_redirects_to_the_web_page(client):
     reply = client.get("/", follow_redirects=False)
     assert reply.status_code in (302, 307)
-    assert reply.headers["location"] == "/app/"
+    assert reply.headers["location"].startswith("/app/")
 
 
 def test_stats_counts(client):
@@ -252,7 +252,7 @@ def test_stats_ready_grows_after_approval(client):
 def test_home_page_redirects_to_the_app(client):
     reply = client.get("/", follow_redirects=False)
     assert reply.status_code in (302, 307)
-    assert reply.headers["location"] == "/app/"
+    assert reply.headers["location"].startswith("/app/")
 
 
 def raising_classify(path):
@@ -378,3 +378,17 @@ def test_delete_only_removes_the_chosen_document(client):
     client.delete("/documents/" + str(remove["id"]))
     assert client.get("/documents/" + str(keep["id"])).status_code == 200
     assert client.get("/documents").json()["total"] == 1
+
+
+# ---------------------------------------------------------------- the web page is never served from an old copy
+
+def test_web_page_files_are_checked_for_freshness(client):
+    reply = client.get("/app/api.js")
+    assert reply.status_code == 200
+    assert reply.headers["cache-control"] == "no-cache"
+
+
+def test_index_page_loads_scripts_with_a_version(client):
+    page = client.get("/app/").text
+    assert 'src="api.js?v=' in page
+    assert 'href="style.css?v=' in page

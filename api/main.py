@@ -217,16 +217,30 @@ def approve_document(document_id: int, request: ApproveRequest, db: Session = De
 
 # ---------------------------------------------------------------- the web page
 
+# Change this text when the web page files change. The browser treats a new address as a new file,
+# so it can never keep showing an old copy of the page.
+PAGE_VERSION = "20261212"
+
+
 @app.get("/", include_in_schema=False)
 def home():
     """Opening the plain address sends the person to the web page."""
-    return RedirectResponse(url="/app/")
+    return RedirectResponse(url="/app/?v=" + PAGE_VERSION)
+
+
+class FreshStaticFiles(StaticFiles):
+    """Serves the web page files and tells the browser to check for a newer copy every time."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 # The web page (HTML, CSS and JavaScript) lives in the frontend/ folder.
 # It is added last so it never hides the API paths above.
 if config.FRONTEND_DIR.exists():
-    app.mount("/app", StaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")
+    app.mount("/app", FreshStaticFiles(directory=str(config.FRONTEND_DIR), html=True), name="frontend")
 
 
 @app.post("/documents/{document_id}/reprocess", response_model=DocumentOut)
