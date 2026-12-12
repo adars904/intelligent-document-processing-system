@@ -57,6 +57,8 @@ h1, h2, h3, p { margin: 0; }
 .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
 .btn-primary:hover { background: #1D47B5; border-color: #1D47B5; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-danger { color: #B42318; border-color: #F1B8B2; }
+.btn-danger:hover { background: #FEF3F2; border-color: #B42318; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .error-box { background: var(--red-bg); color: var(--red-text); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }

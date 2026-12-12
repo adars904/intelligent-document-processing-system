@@ -12,29 +12,20 @@ Usage:
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Optional
+import difflib
+import logging
 import os
-import shutil
-from dataclasses import dataclass, field
-import io
-from pathlib import Path
-from typing import List, Optional, Union
-import cv2
-import numpy as np
 import re
-from datetime import date
-from typing import List
+import shutil
 import statistics
 import unicodedata
-from typing import List, Optional
-import difflib
-from typing import Dict, List, Optional
-from typing import Dict, List
-from typing import Any, Dict, List
-import logging
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
-from pathlib import Path  # noqa: E402
+
+import cv2
+import numpy as np
 
 
 # ==============================================================================
@@ -1082,7 +1073,7 @@ def words_to_lines(words: List[Word], page_w: int, page: int,
                   for g in [row_gap(r)] if g is not None)
     col_gap = gaps[int(0.2 * (len(gaps) - 1))] if gaps else (gutter[1] - gutter[0])
 
-    full_idx, seg_of_row = [], []
+    full_idx = []
     for i, r in enumerate(rows):
         straddles = any(w.x0 < mid < w.x1 for w in r)
         g = row_gap(r)

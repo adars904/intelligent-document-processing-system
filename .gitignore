@@ -30,3 +30,8 @@ out/
 uploads/
 docai.db
 .env
+*.db
+*.db-journal
+
+# Patch files (used only to move changes between computers)
+*.patch

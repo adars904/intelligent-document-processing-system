@@ -91,6 +91,7 @@ The tables are created on start. The connection string is never stored in the co
 | PATCH | `/documents/{id}` | Correct fields: `{"fields": {...}, "changed_by": "name"}` |
 | POST | `/documents/{id}/approve` | Mark as checked: `{"approved_by": "name"}` |
 | POST | `/documents/{id}/reprocess` | Read the saved file again, optionally with a chosen type: `{"document_type": "resume", "changed_by": "name"}`. Corrections made by hand are replaced and the document goes back to the review queue |
+| DELETE | `/documents/{id}` | Remove a document for good: its row, its history lines and the saved file. There is no undo |
 | GET | `/review-queue` | Documents that are not `success` and not yet approved |
 | GET | `/documents/{id}/file` | The original uploaded file (used by the web app) |
 | GET | `/stats` | Counts for the dashboard: totals, per type, waiting for a check |

@@ -310,6 +310,31 @@ def edit_document(db, document, new_fields, changed_by):
     return document
 
 
+def delete_document(db, document):
+    """Remove a document completely: its history lines, its row, and the saved file.
+
+    There is no undo. The history lines are removed too, because they belong to this document.
+    """
+    file_path = document.file_path
+    document_id = document.id
+
+    # 1. the history lines first (they point to the document)
+    history_lines = db.query(AuditLog).filter(AuditLog.document_id == document_id).all()
+    for line in history_lines:
+        db.delete(line)
+
+    # 2. the document itself
+    db.delete(document)
+    db.commit()
+
+    # 3. the saved original file. A missing file is not a problem.
+    if file_path and os.path.exists(file_path):
+        try:
+            os.remove(file_path)
+        except OSError:
+            pass
+
+
 def approve_document(db, document, approved_by):
     """Mark a document as checked by a person."""
     document.reviewed = True

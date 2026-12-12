@@ -20,9 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 
-from invoice_extractor import (  # noqa: F401  (re-exported on purpose)
-    DATE_RE, EMAIL_RE, FieldResult, InvoiceError, OCRError, config, ensure_lines,
-    load_document, normalize_email, normalize_phone, parse_date, perform_ocr, preprocess_image,
+from invoice_extractor import (  # noqa: F401  (DATE_RE, EMAIL_RE, normalize_* are re-exported on purpose)
+    DATE_RE, EMAIL_RE, FieldResult, config,
+    load_document, normalize_email, normalize_phone, perform_ocr, preprocess_image,
 )
 
 Source = Union[str, os.PathLike, bytes]

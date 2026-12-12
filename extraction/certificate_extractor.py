@@ -266,7 +266,7 @@ def extract_subjects(lines: List[str]) -> List[Dict[str, Any]]:
 def _validate(fields: Dict[str, FieldResult], subjects: List[Dict[str, Any]]) -> List[str]:
     w: List[str] = []
     ob, tot = fields["marks_obtained"].value, fields["total_marks"].value
-    pct, cg = fields["percentage"].value, fields["cgpa"].value
+    pct = fields["percentage"].value
     if ob is not None and tot is not None:
         if ob > tot:
             w.append("marks_obtained_exceeds_total")

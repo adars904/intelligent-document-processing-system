@@ -82,16 +82,6 @@ function isInfoWarning(warning) {
   return String(warning).indexOf("info:") === 0;
 }
 
-// The part of a warning before the first colon, for example "gstin" in "gstin:ocr_disagreement".
-function warningTarget(warning) {
-  var text = String(warning);
-  var position = text.indexOf(":");
-  if (position === -1) {
-    return "";
-  }
-  return text.slice(0, position).trim();
-}
-
 // One plain sentence for a warning. The sentence says what the problem is.
 function plainSentence(warning) {
   var text = String(warning);

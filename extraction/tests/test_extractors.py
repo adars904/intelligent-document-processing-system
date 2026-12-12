@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from certificate_extractor import detect_certificate_type, extract_certificate_from_text
 from docai_common import OCRResult, iso_date, parse_kv, verhoeff_check_digit, verhoeff_valid
 from form_extractor import extract_form_from_text
-from id_card_extractor import detect_id_type, extract_id_card_from_text
+from id_card_extractor import extract_id_card_from_text
 from router import guess_class, repair_invoice_text
 
 

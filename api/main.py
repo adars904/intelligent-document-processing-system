@@ -144,6 +144,14 @@ def get_document_history(document_id: int, db: Session = Depends(get_db)):
     return service.get_history(db, document_id)
 
 
+@app.delete("/documents/{document_id}")
+def delete_document(document_id: int, db: Session = Depends(get_db)):
+    """Remove a document for good: its details, its history and the saved file."""
+    document = get_document_or_404(db, document_id)
+    service.delete_document(db, document)
+    return {"deleted": document_id}
+
+
 # ---------------------------------------------------------------- numbers for the dashboard
 
 def count_waiting(db, document_type=None):

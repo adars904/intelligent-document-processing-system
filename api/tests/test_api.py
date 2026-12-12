@@ -338,3 +338,43 @@ def test_identify_when_the_model_fails_gives_no_type_and_a_short_note(client, mo
     body = client.post("/identify", files=files).json()
     assert body["document_type"] is None
     assert len(body["note"]) < 250
+
+
+# ---------------------------------------------------------------- deleting
+
+def test_delete_removes_the_document_its_history_and_its_file(client):
+    first = upload(client).json()
+    document_id = first["id"]
+    client.patch("/documents/" + str(document_id), json={"fields": {"gstin": "07BNDCS7688P1ZK"}, "changed_by": "reviewer1"})
+    file_path = service.config.UPLOAD_DIR
+    saved_files_before = len(list(file_path.iterdir()))
+    assert saved_files_before == 1
+
+    reply = client.delete("/documents/" + str(document_id))
+    assert reply.status_code == 200
+    assert reply.json() == {"deleted": document_id}
+
+    assert client.get("/documents/" + str(document_id)).status_code == 404
+    assert client.get("/documents/" + str(document_id) + "/history").status_code == 404
+    assert client.get("/documents").json()["total"] == 0
+    assert len(list(file_path.iterdir())) == 0
+
+
+def test_delete_an_unknown_document_gives_404(client):
+    assert client.delete("/documents/9999").status_code == 404
+
+
+def test_same_file_can_be_uploaded_again_after_delete(client):
+    first = upload(client).json()
+    client.delete("/documents/" + str(first["id"]))
+    second = upload(client).json()
+    assert second["already_uploaded"] is False
+    assert client.get("/documents").json()["total"] == 1
+
+
+def test_delete_only_removes_the_chosen_document(client):
+    keep = upload(client, colour="white").json()
+    remove = upload(client, colour="red").json()
+    client.delete("/documents/" + str(remove["id"]))
+    assert client.get("/documents/" + str(keep["id"])).status_code == 200
+    assert client.get("/documents").json()["total"] == 1
