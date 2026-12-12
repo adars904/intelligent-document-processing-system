@@ -45,6 +45,14 @@ Each file has one job: `api.js` talks to the API, `text.js` turns warnings into 
 and there is one file per screen. The "Working as" box (top right) is saved in the browser and
 written to the audit log as `uploaded_by` / `changed_by`.
 
+### Older Keras versions
+
+The model was saved with Keras 3.13. Keras 3.13 needs Python 3.11 or newer. On Python 3.10 the newest
+Keras is 3.12, which refuses the file with `Unrecognized keyword arguments passed to Dense: {'quantization_config': None}`.
+The API handles this by itself: it makes a cleaned copy `models/transfer_model_phase25_oldkeras.keras`
+(only an empty setting is removed; the learned weights are not touched) and loads that. Predictions are identical.
+The copy is rebuilt only if the original model file changes.
+
 ## Database
 
 By default the API uses a local SQLite file (`docai.db`), so it runs with no setup.

@@ -1,6 +1,7 @@
 """Step 1 of the pipeline: look at the picture and guess the document type with the CNN."""
 import json
 import os
+import zipfile
 
 import numpy as np
 from PIL import Image
@@ -16,13 +17,58 @@ def model_exists():
     return os.path.exists(config.MODEL_PATH)
 
 
+def remove_quantization_setting(value):
+    """Delete every 'quantization_config' entry inside the model settings.
+
+    Newer Keras versions write this setting into the model file (it is always empty here).
+    Older Keras versions do not know it and refuse to load the file, so we remove it.
+    """
+    if isinstance(value, dict):
+        value.pop("quantization_config", None)
+        for inner in value.values():
+            remove_quantization_setting(inner)
+    elif isinstance(value, list):
+        for item in value:
+            remove_quantization_setting(item)
+
+
+def make_old_keras_copy():
+    """Make a copy of the model file that older Keras versions can read. Return its path.
+
+    A .keras file is a zip with three files. We copy all of them unchanged,
+    except config.json, from which we remove the setting above.
+    The weights (the learned numbers) are not touched.
+    """
+    original_path = str(config.MODEL_PATH)
+    copy_path = original_path.replace(".keras", "") + "_oldkeras.keras"
+
+    if os.path.exists(copy_path) and os.path.getmtime(copy_path) >= os.path.getmtime(original_path):
+        return copy_path     # made earlier, still up to date
+
+    with zipfile.ZipFile(original_path) as original, zipfile.ZipFile(copy_path, "w", zipfile.ZIP_DEFLATED) as copy:
+        for name in original.namelist():
+            content = original.read(name)
+            if name == "config.json":
+                settings = json.loads(content)
+                remove_quantization_setting(settings)
+                content = json.dumps(settings).encode("utf-8")
+            copy.writestr(name, content)
+    return copy_path
+
+
 def get_model():
     """Load the Keras model (only the first time)."""
     global _model
     if _model is None:
         import tensorflow as tf   # imported here so the API starts quickly
 
-        _model = tf.keras.models.load_model(config.MODEL_PATH)
+        try:
+            _model = tf.keras.models.load_model(config.MODEL_PATH)
+        except Exception as error:
+            # An older Keras cannot read the file. Try the cleaned copy. Any other problem is a real error.
+            if "quantization_config" not in str(error):
+                raise
+            _model = tf.keras.models.load_model(make_old_keras_copy())
     return _model
 
 
