@@ -269,7 +269,7 @@ def approve_document(document_id: int, db: Session = Depends(get_db), user: User
 
 
 
-PAGE_VERSION = "20261214"
+PAGE_VERSION = "20261215"
 
 
 @app.get("/app-info")

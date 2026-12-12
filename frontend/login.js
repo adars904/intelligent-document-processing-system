@@ -39,6 +39,7 @@ function showLogin() {
   } else {
     html += '<p class="login-switch">New here? <a id="login-switch" href="#/login">Create an account</a></p>';
   }
+  html += '<p class="login-switch"><a href="#/">What is Document AI, and who can use it?</a></p>';
   html += '</div></div>';
 
   el("root").innerHTML = html;

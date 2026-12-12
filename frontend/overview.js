@@ -66,6 +66,13 @@ function documentTypesHtml() {
 function showOverview() {
   var html = "";
 
+  var openLabel = "Open the app";
+  var tryLabel = "Try the app →";
+  if (currentUserName === "") {
+    openLabel = "Sign in";
+    tryLabel = "Sign in to try it →";
+  }
+
   html += '<div class="site-nav">';
   html += '<a class="brand" href="#/"><div class="brand-logo">D</div><div><div class="brand-name">Document AI</div><div class="brand-tag">Paperwork, made simple</div></div></a>';
   html += '<div class="site-links">';
@@ -73,7 +80,7 @@ function showOverview() {
   html += '<a href="javascript:scrollToSection(\'types\')">Document types</a>';
   html += '<a href="javascript:scrollToSection(\'who\')">Who uses it</a>';
   html += '<a href="javascript:scrollToSection(\'trust\')">Security</a>';
-  html += '<a class="btn btn-primary" href="#/home">Open the app</a>';
+  html += '<a class="btn btn-primary" href="#/home">' + openLabel + '</a>';
   html += '</div></div>';
 
   html += '<div class="wrap">';
@@ -82,7 +89,7 @@ function showOverview() {
   html += '<div class="eyebrow">Reads documents. Checks its own work. Asks a person when unsure.</div>';
   html += '<h1>Turn scanned documents into clean, checked data</h1>';
   html += '<p>Upload an invoice, ID, form, résumé or certificate. Document AI reads it, fills in the details, and sends only the uncertain parts to a person to check.</p>';
-  html += '<a class="btn btn-primary" href="#/upload">Try the app →</a> &nbsp; <a class="btn" href="javascript:scrollToSection(\'who\')">See who uses it</a>';
+  html += '<a class="btn btn-primary" href="#/upload">' + tryLabel + '</a> &nbsp; <a class="btn" href="javascript:scrollToSection(\'who\')">See who uses it</a>';
   html += '</div>';
 
   html += '<div class="card example-card">';

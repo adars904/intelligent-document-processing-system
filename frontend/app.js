@@ -14,14 +14,17 @@ function route() {
     return;
   }
 
+  if (page === "") {
+    showOverview();
+    return;
+  }
+
   if (currentUserName === "") {
     location.hash = "#/login";
     return;
   }
 
-  if (page === "") {
-    showOverview();
-  } else if (page === "home") {
+  if (page === "home") {
     showHome();
   } else if (page === "upload") {
     showUpload();
@@ -53,6 +56,7 @@ function appShell(active, bodyHtml) {
   html += navLink("home", active, "#/home", "⌂", "Home", "");
   html += navLink("upload", active, "#/upload", "↑", "Upload documents", "");
   html += navLink("attention", active, "#/attention", "!", "Needs attention", badge);
+  html += navLink("about", active, "#/", "i", "About this project", "");
   html += '</nav>';
   html += '<div class="sidebar-foot">Only you can see your documents. Every change is recorded.</div>';
   html += '</aside>';
@@ -119,7 +123,10 @@ async function startApp() {
     currentUserName = "";
   }
 
-  if (currentUserName === "" && location.hash !== "#/login") {
+  var hash = location.hash;
+  var onPublicPage = hash === "" || hash === "#/" || hash === "#/login";
+
+  if (currentUserName === "" && !onPublicPage) {
     location.hash = "#/login";
   } else {
     route();
