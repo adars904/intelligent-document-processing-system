@@ -86,5 +86,16 @@ function errorBox(message) {
          '<br><span class="small">Check that the server is running (uvicorn api.main:app --reload).</span></div>';
 }
 
+async function showDemoBanner() {
+  try {
+    var info = await callApi("/app-info");
+    if (info.demo_mode) {
+      el("demo-banner").classList.remove("hidden");
+    }
+  } catch (error) {
+  }
+}
+
 window.addEventListener("hashchange", route);
 route();
+showDemoBanner();

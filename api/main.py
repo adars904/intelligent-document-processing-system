@@ -214,6 +214,12 @@ def approve_document(document_id: int, request: ApproveRequest, db: Session = De
 PAGE_VERSION = "20261212"
 
 
+@app.get("/app-info")
+def app_info():
+    """Small facts the web page needs, for example whether to show the demo notice."""
+    return {"demo_mode": config.DEMO_MODE}
+
+
 @app.get("/", include_in_schema=False)
 def home():
     """Opening the plain address sends the person to the web page."""

@@ -24,3 +24,6 @@ ALLOWED_EXTENSIONS = [".pdf", ".png", ".jpg", ".jpeg"]
 DOCUMENT_TYPES = ["invoice", "form", "resume", "id_card", "certificate"]
 
 FRONTEND_DIR = REPO_ROOT / "frontend"
+
+# A public demo shows a notice at the top of every page.  Switch it on with DEMO_MODE=1
+DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"

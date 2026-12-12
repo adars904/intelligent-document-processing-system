@@ -243,7 +243,7 @@ python -m pytest api/tests extraction -q
 
 The tests replace the model and the OCR with small fakes, so they run in a few seconds and need neither.
 
-Training and evaluation commands: [docs/development.md](docs/development.md).
+Training and evaluation commands: [docs/development.md](docs/development.md). Putting a demo online: [docs/deploy.md](docs/deploy.md).
 
 ---
 
@@ -311,6 +311,7 @@ Training and evaluation commands: [docs/development.md](docs/development.md).
 | [Extraction](docs/extraction.md) | Schemas, verification checks, results, failure modes |
 | [API](docs/api.md) | Endpoints, database, setup, examples |
 | [Development guide](docs/development.md) | Setup, running, training, evaluation |
+| [Deployment](docs/deploy.md) | Put a public demo online with Docker, Cloud Run or a small server |
 
 ---
 

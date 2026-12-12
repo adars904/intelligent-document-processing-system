@@ -386,3 +386,12 @@ def test_index_page_loads_scripts_with_a_version(client):
     page = client.get("/app/").text
     assert 'src="api.js?v=' in page
     assert 'href="style.css?v=' in page
+
+
+def test_demo_notice_is_off_by_default(client):
+    assert client.get("/app-info").json() == {"demo_mode": False}
+
+
+def test_demo_notice_can_be_switched_on(client, monkeypatch):
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    assert client.get("/app-info").json() == {"demo_mode": True}

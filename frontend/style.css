@@ -192,3 +192,5 @@ tr:last-child td { border-bottom: none; }
 .identified { margin-top: 10px; font-size: 14px; color: var(--blue); background: var(--blue-soft); border-radius: 10px; padding: 8px 12px; display: inline-block; }
 
 .pill-type { background: #fff; border: 1px solid var(--blue); color: var(--blue); }
+
+.demo-banner { background: #FEF3C7; border-bottom: 1px solid #F59E0B; color: #78350F; padding: 10px 20px; font-size: 14px; text-align: center; }
