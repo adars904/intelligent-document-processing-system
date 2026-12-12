@@ -9,6 +9,16 @@ function route() {
 
   window.scrollTo(0, 0);
 
+  if (page === "login") {
+    showLogin();
+    return;
+  }
+
+  if (currentUserName === "") {
+    location.hash = "#/login";
+    return;
+  }
+
   if (page === "") {
     showOverview();
   } else if (page === "home") {
@@ -47,7 +57,8 @@ function appShell(active, bodyHtml) {
   html += '<div class="sidebar-foot">Results are saved to your database. Every change is recorded.</div>';
   html += '</aside>';
   html += '<div class="main">';
-  html += '<div class="topbar"><label for="user-name">Working as</label><input id="user-name" placeholder="Your name"></div>';
+  html += '<div class="topbar"><span class="who">Signed in as <b>' + escapeHtml(currentUserName) + '</b></span>';
+  html += '<button id="logout-button" class="btn btn-small">Log out</button></div>';
   html += '<div class="content">' + bodyHtml + '</div>';
   html += '</div></div>';
   return html;
@@ -55,13 +66,17 @@ function appShell(active, bodyHtml) {
 
 function renderApp(active, bodyHtml) {
   el("root").innerHTML = appShell(active, bodyHtml);
-  el("user-name").value = getUserName();
-  el("user-name").onchange = onNameChanged;
+  el("logout-button").onclick = onLogoutClicked;
   refreshBadge();
 }
 
-function onNameChanged() {
-  saveUserName(el("user-name").value);
+async function onLogoutClicked() {
+  try {
+    await callApi("/auth/logout", { method: "POST" });
+  } catch (error) {
+  }
+  currentUserName = "";
+  location.hash = "#/login";
 }
 
 async function refreshBadge() {
@@ -96,6 +111,21 @@ async function showDemoBanner() {
   }
 }
 
+async function startApp() {
+  try {
+    var user = await callApi("/auth/me");
+    currentUserName = user.username;
+  } catch (error) {
+    currentUserName = "";
+  }
+
+  if (currentUserName === "" && location.hash !== "#/login") {
+    location.hash = "#/login";
+  } else {
+    route();
+  }
+}
+
 window.addEventListener("hashchange", route);
-route();
+startApp();
 showDemoBanner();

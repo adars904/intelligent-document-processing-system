@@ -4,11 +4,11 @@ This guide puts the app on the internet as a **demo for fake documents**. Read t
 
 ## Read this first
 
-- **There is no login yet.** Anyone who opens the link can see, edit and delete every document.
+- **Anyone can create an account**, and each person only sees their own documents. But the demo link uses plain `http`, so a password can be read by someone on the same network. Tell people **not to reuse a real password**.
 - So use it for **sample documents only**. Never upload real people's documents to a public demo.
 - Setting `DEMO_MODE=1` shows a yellow notice at the top of every page that says this.
 - Data lives inside the running container (SQLite in `/tmp`). It is **lost whenever the service restarts**, which is fine for a demo.
-- Real use needs login and roles first (see the roadmap in the README).
+- Real use needs https (then set `COOKIE_SECURE=1`) and roles first (see the roadmap in the README).
 
 ## What is deployed
 
@@ -92,6 +92,7 @@ Docker documentation for how to set build arguments). A free service also goes t
 | Variable | Meaning | Default in the image |
 |---|---|---|
 | `DEMO_MODE` | `1` shows the demo notice | off |
+| `COOKIE_SECURE` | `1` once the site runs on https; the sign-in cookie is then only sent over https | off |
 | `PORT` | Port the app listens on. Cloud Run sets it | `8080` |
 | `DATABASE_URL` | Where results are stored | `sqlite:////tmp/docai.db` |
 | `UPLOAD_DIR` | Where uploaded files are saved | `/tmp/uploads` |

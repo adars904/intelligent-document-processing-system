@@ -1,79 +1,6 @@
-"""Tests for the API.
-
-The slow parts (the CNN and the OCR) are replaced by tiny fake functions, so
-these tests run in a second and need no model, no Tesseract and no MySQL.
-The database is a throw-away SQLite database that lives only in memory.
-"""
-import io
-
-import pytest
-from fastapi.testclient import TestClient
-from PIL import Image
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-
+"""Tests for the API (documents, review queue, audit log). Alice is signed in; see conftest.py."""
 from api import config, service
-from api.database import Base, get_db
-from api.main import app
-
-
-
-def fake_classify(path):
-    """Pretend the CNN looked at the picture and said 'invoice'."""
-    return "invoice", 0.93
-
-
-def fake_process_document(path, predicted_class=None, filename=None, mask_aadhaar=True, classifier_confidence=None):
-    """Pretend the OCR and extraction ran. Returns a result like the real one."""
-    if predicted_class == "id_card":
-        fields = {"name": "Isha Kulkarni", "id_number": "XXXX XXXX 6599"}
-        return {"document_type": "id_card", "extraction_status": "success", "fields": fields,
-                "warnings": [], "missing_required_fields": [], "ocr_confidence": 96.0, "ocr_agreement": 0.99}
-
-    fields = {"invoice_number": "INV-1", "gstin": "07BNDCS7688P1ZK", "total": 1000.0}
-    return {"document_type": "invoice", "extraction_status": "needs_review", "fields": fields,
-            "warnings": ["gstin:ocr_disagreement"], "missing_required_fields": [],
-            "ocr_confidence": 94.1, "ocr_agreement": 0.976}
-
-
-def make_test_png(colour="white"):
-    """A tiny but real PNG picture, as bytes. A different colour gives a different file."""
-    buffer = io.BytesIO()
-    Image.new("RGB", (20, 20), colour).save(buffer, format="PNG")
-    return buffer.getvalue()
-
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    """A test client wired to an in-memory database and the fake pipeline."""
-    test_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(bind=test_engine)
-    TestSession = sessionmaker(bind=test_engine, autoflush=False)
-
-    def override_get_db():
-        db = TestSession()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    monkeypatch.setattr(service, "classify", fake_classify)
-    monkeypatch.setattr(service, "process_document", fake_process_document)
-    monkeypatch.setattr(config, "UPLOAD_DIR", tmp_path)
-
-    yield TestClient(app)
-
-    app.dependency_overrides.clear()
-
-
-def upload(client, colour="white", filename="invoice.png", **extra):
-    """Helper: upload a small PNG and return the reply."""
-    files = {"file": (filename, make_test_png(colour), "image/png")}
-    return client.post("/process", files=files, data=extra)
-
+from helpers import make_test_png, raising_classify, upload
 
 
 def test_health(client):
@@ -153,7 +80,7 @@ def test_edit_changes_field_and_writes_audit_log(client):
 
     reply = client.patch(
         "/documents/" + str(document_id),
-        json={"fields": {"gstin": "07BNDCS7688P1ZL"}, "changed_by": "reviewer1"},
+        json={"fields": {"gstin": "07BNDCS7688P1ZL"}},
     )
     assert reply.status_code == 200
     assert reply.json()["fields"]["gstin"] == "07BNDCS7688P1ZL"
@@ -164,7 +91,7 @@ def test_edit_changes_field_and_writes_audit_log(client):
     assert history[1]["field_name"] == "gstin"
     assert history[1]["old_value"] == "07BNDCS7688P1ZK"
     assert history[1]["new_value"] == "07BNDCS7688P1ZL"
-    assert history[1]["changed_by"] == "reviewer1"
+    assert history[1]["changed_by"] == "alice"
 
 
 def test_editing_with_the_same_value_writes_nothing(client):
@@ -197,7 +124,7 @@ def test_review_queue_and_approve(client):
     assert queue["total"] == 1
     assert queue["items"][0]["id"] == document_id
 
-    approved = client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "reviewer1"})
+    approved = client.post("/documents/" + str(document_id) + "/approve", json={})
     assert approved.status_code == 200
     assert approved.json()["reviewed"] is True
 
@@ -239,7 +166,7 @@ def test_stats_counts(client):
 
 def test_stats_ready_grows_after_approval(client):
     document_id = upload(client).json()["id"]
-    client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "me"})
+    client.post("/documents/" + str(document_id) + "/approve", json={})
     stats = client.get("/stats").json()
     assert stats["needs_check"] == 0
     assert stats["ready"] == 1
@@ -249,11 +176,6 @@ def test_home_page_redirects_to_the_app(client):
     reply = client.get("/", follow_redirects=False)
     assert reply.status_code in (302, 307)
     assert reply.headers["location"].startswith("/app/")
-
-
-def raising_classify(path):
-    """Pretend the model failed with a very long error message, like the Keras one."""
-    raise ValueError("model could not be deserialized. " + "very long text " * 200)
 
 
 def test_a_long_classifier_error_is_stored_short(client, monkeypatch):
@@ -270,7 +192,7 @@ def test_reprocess_with_a_chosen_type(client):
     assert first["document_type"] == "invoice"
 
     reply = client.post("/documents/" + str(first["id"]) + "/reprocess",
-                        json={"document_type": "id_card", "changed_by": "reviewer1"})
+                        json={"document_type": "id_card"})
     assert reply.status_code == 200
     body = reply.json()
     assert body["document_type"] == "id_card"
@@ -282,12 +204,12 @@ def test_reprocess_with_a_chosen_type(client):
     assert history[-1]["action"] == "reprocess"
     assert history[-1]["old_value"]["document_type"] == "invoice"
     assert history[-1]["new_value"]["document_type"] == "id_card"
-    assert history[-1]["changed_by"] == "reviewer1"
+    assert history[-1]["changed_by"] == "alice"
 
 
 def test_reprocess_puts_an_approved_document_back_in_the_queue(client):
     document_id = upload(client).json()["id"]
-    client.post("/documents/" + str(document_id) + "/approve", json={"approved_by": "me"})
+    client.post("/documents/" + str(document_id) + "/approve", json={})
     assert client.get("/review-queue").json()["total"] == 0
 
     client.post("/documents/" + str(document_id) + "/reprocess", json={})
@@ -340,7 +262,7 @@ def test_identify_when_the_model_fails_gives_no_type_and_a_short_note(client, mo
 def test_delete_removes_the_document_its_history_and_its_file(client):
     first = upload(client).json()
     document_id = first["id"]
-    client.patch("/documents/" + str(document_id), json={"fields": {"gstin": "07BNDCS7688P1ZK"}, "changed_by": "reviewer1"})
+    client.patch("/documents/" + str(document_id), json={"fields": {"gstin": "07BNDCS7688P1ZK"}})
     file_path = service.config.UPLOAD_DIR
     saved_files_before = len(list(file_path.iterdir()))
     assert saved_files_before == 1

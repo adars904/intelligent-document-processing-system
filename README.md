@@ -31,7 +31,7 @@ reads and prefers a needless review to a silent mistake.
 | Document types | 5 (invoice, résumé, ID card, certificate, form) |
 | Classifier accuracy | 88.7 % (858 test images) |
 | Field accuracy | 89.5 % on 50 unseen generated documents |
-| Current state | Classification, OCR, extraction, REST API, database and the review web app work. Login and roles, and accuracy on real scans, are still open |
+| Current state | Classification, OCR, extraction, REST API, database and the review web app work. Sign-in works (each person sees only their own documents). Roles, https and accuracy on real scans are still open |
 
 ### The web app
 
@@ -209,6 +209,8 @@ python -m uvicorn api.main:app --reload
 
 Tesseract OCR must also be installed ([UB-Mannheim build](https://github.com/UB-Mannheim/tesseract/wiki)). Then open
 **http://127.0.0.1:8000/** for the web app, or **http://127.0.0.1:8000/docs** to try the API.
+The first time, choose **Create an account** on the sign-in page. Documents saved before sign-in existed
+go to the first account you create.
 
 On Linux: `sudo apt-get install -y tesseract-ocr poppler-utils`, and activate the environment with `source .venv/bin/activate`.
 
@@ -279,7 +281,7 @@ Training and evaluation commands: [docs/development.md](docs/development.md). Pu
 - **English only.**
 - **Real documents.** A short, informal try on a handful of real files got the type right most of the time, but the details contained small reading errors (for example a wrong digit in a phone number, or an e-mail address missed). That is why every document is checked by a person before it is trusted.
 - **Documents unlike the training data** can be given the wrong type. When the model is unsure and the page text is clear, the words overrule it. A person can always choose the type and read the file again.
-- **No login or roles yet.** Anyone who can open the app can see, edit and delete every document. Do not expose it to the internet with real documents until login is added.
+- **Sign-in is basic.** Each person sees only their own documents, but there are no roles, no e-mail check and no "forgot password". Over plain `http` a password can be read on the network, so put it behind https before using real documents.
 - **Classifier:** about 89 % accurate; form and invoice are the weakest classes. The router cross-checks its label against the page text for this reason.
 
 ---
@@ -294,7 +296,8 @@ Training and evaluation commands: [docs/development.md](docs/development.md). Pu
 - [x] Phase 7 — Review web app (plain HTML, CSS and JavaScript, no build step)
 - [ ] Phase 8 — Test set of real scans, adversarial cases, failure-mode report
 - [ ] Phase 9 — Integration, documentation, asynchronous job queue
-- [ ] Login and roles
+- [x] Sign-in, with each person seeing only their own documents
+- [ ] Roles (for example a reviewer who can see everything) and https
 - [ ] Retrain the classifier on real documents collected through the review step
 - [ ] Deployment
 

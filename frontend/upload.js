@@ -183,7 +183,6 @@ async function sendOneFile(item) {
 
   var form = new FormData();
   form.append("file", item.file);
-  form.append("uploaded_by", nameForApi());
   if (uploadType !== "") {
     form.append("document_type", uploadType);
   }

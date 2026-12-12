@@ -15,8 +15,14 @@ function escapeHtml(text) {
   return result;
 }
 
+var currentUserName = "";
+
 async function callApi(path, options) {
   var response = await fetch(path, options);
+  if (response.status === 401 && path.indexOf("/auth/") !== 0) {
+    currentUserName = "";
+    location.hash = "#/login";
+  }
   if (!response.ok) {
     var message = "Something went wrong. Please try again.";
     try {
@@ -29,30 +35,6 @@ async function callApi(path, options) {
     throw new Error(message);
   }
   return response.json();
-}
-
-
-function getUserName() {
-  try {
-    return localStorage.getItem("docai_name") || "";
-  } catch (error) {
-    return "";
-  }
-}
-
-function saveUserName(name) {
-  try {
-    localStorage.setItem("docai_name", name);
-  } catch (error) {
-  }
-}
-
-function nameForApi() {
-  var name = getUserName().trim();
-  if (name === "") {
-    return "unknown";
-  }
-  return name;
 }
 
 

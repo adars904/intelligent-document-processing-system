@@ -69,21 +69,27 @@ def make_hash(file_bytes):
     return hashlib.sha256(file_bytes).hexdigest()
 
 
-def save_file(file_bytes, file_hash, extension):
+def save_file(file_bytes, file_hash, extension, owner_id):
     """Save the upload to the uploads folder and return its path.
 
-    The file is named after its fingerprint, never after the name the user
-    sent, so a strange file name can never write anywhere else.
+    The file is named after the owner and the file fingerprint, never after the
+    name the user sent, so a strange file name can never write anywhere else.
+    The owner is part of the name, so two people who upload the same file each
+    have their own copy, and deleting one never removes the other.
     """
     config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    path = config.UPLOAD_DIR / (file_hash + extension)
+    path = config.UPLOAD_DIR / (str(owner_id) + "_" + file_hash + extension)
     path.write_bytes(file_bytes)
     return path
 
 
-def find_duplicate(db, file_hash):
-    """Return the document with this fingerprint, or None if it was never uploaded."""
-    return db.query(Document).filter(Document.file_hash == file_hash).first()
+def find_duplicate(db, file_hash, owner_id):
+    """Return this person's document with this fingerprint, or None if they never uploaded it.
+
+    Only the person's own documents are searched. Otherwise uploading a file that
+    somebody else already uploaded would show that other person's document.
+    """
+    return db.query(Document).filter(Document.file_hash == file_hash, Document.owner_id == owner_id).first()
 
 
 
@@ -167,7 +173,7 @@ def run_pipeline(path, filename, document_type):
     }
 
 
-def save_new_document(db, filename, path, file_hash, uploaded_by, outcome):
+def save_new_document(db, filename, path, file_hash, user, outcome):
     """Turn the pipeline outcome into a database row and save it."""
     result = outcome["result"]
     warnings = list(result.get("warnings", [])) + outcome["notes"]
@@ -186,29 +192,30 @@ def save_new_document(db, filename, path, file_hash, uploaded_by, outcome):
         ocr_agreement=result.get("ocr_agreement"),
         classifier_label=outcome["classifier_label"],
         classifier_confidence=outcome["classifier_confidence"],
-        uploaded_by=uploaded_by,
+        uploaded_by=user.username,
+        owner_id=user.id,
     )
     db.add(document)
     db.flush()   # gives the document its id, without finishing the save yet
 
-    add_audit(db, document.id, "upload", None, None, None, uploaded_by)
+    add_audit(db, document.id, "upload", None, None, None, user.username)
     db.commit()
     db.refresh(document)
     return document
 
 
-def process_upload(db, filename, file_bytes, uploaded_by, document_type=None):
-    """The whole upload flow. Returns (document, already_uploaded)."""
+def process_upload(db, filename, file_bytes, user, document_type=None):
+    """The whole upload flow for a signed-in user. Returns (document, already_uploaded)."""
     extension = check_upload(filename, file_bytes)
 
     file_hash = make_hash(file_bytes)
-    existing = find_duplicate(db, file_hash)
+    existing = find_duplicate(db, file_hash, user.id)
     if existing is not None:
         return existing, True
 
-    path = save_file(file_bytes, file_hash, extension)
+    path = save_file(file_bytes, file_hash, extension, user.id)
     outcome = run_pipeline(path, filename, document_type)
-    document = save_new_document(db, filename, path, file_hash, uploaded_by, outcome)
+    document = save_new_document(db, filename, path, file_hash, user, outcome)
     return document, False
 
 

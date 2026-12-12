@@ -323,7 +323,6 @@ async function onConfirmClicked() {
   el("save-error").classList.add("hidden");
 
   var changes = collectChanges();
-  var person = nameForApi();
   var id = checkDocument.id;
 
   try {
@@ -331,14 +330,10 @@ async function onConfirmClicked() {
       await callApi("/documents/" + id, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fields: changes.updates, changed_by: person })
+        body: JSON.stringify({ fields: changes.updates })
       });
     }
-    await callApi("/documents/" + id + "/approve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ approved_by: person })
-    });
+    await callApi("/documents/" + id + "/approve", { method: "POST" });
   } catch (error) {
     showSaveError(error.message);
     confirmButton.disabled = false;
@@ -356,7 +351,7 @@ async function onReadAgainClicked() {
   button.textContent = "Reading… this can take a few seconds";
 
   var chosen = el("reread-type").value;
-  var body = { document_type: null, changed_by: nameForApi() };
+  var body = { document_type: null };
   if (chosen !== "") {
     body.document_type = chosen;
   }

@@ -1,6 +1,8 @@
-"""The two database tables.
+"""The database tables.
 
-documents  - one row per uploaded document, with the extracted fields.
+users      - one row per person who can sign in.
+sessions   - one row for every signed-in browser (the login lasts a few days).
+documents  - one row per uploaded document, with the extracted fields. Each belongs to one user.
 audit_log  - one row for every change (who changed what, old value, new value).
 """
 from datetime import datetime, timezone
@@ -13,6 +15,25 @@ from api.database import Base
 def current_time():
     """Now, in UTC. Used to fill created_at and updated_at."""
     return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(30), nullable=False, unique=True, index=True)
+    password_hash = Column(String(200), nullable=False)     # salt and hash, never the password itself
+    created_at = Column(DateTime, default=current_time)
+
+
+class LoginSession(Base):
+    __tablename__ = "sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)   # SHA-256 of the cookie value
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=current_time)
 
 
 class Document(Base):
@@ -38,6 +59,7 @@ class Document(Base):
     classifier_confidence = Column(Float)
 
     uploaded_by = Column(String(100))
+    owner_id = Column(Integer, ForeignKey("users.id"), index=True)   # who may see this document
     created_at = Column(DateTime, default=current_time)
     updated_at = Column(DateTime, default=current_time, onupdate=current_time)
 

@@ -27,3 +27,10 @@ FRONTEND_DIR = REPO_ROOT / "frontend"
 
 # A public demo shows a notice at the top of every page.  Switch it on with DEMO_MODE=1
 DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
+
+SESSION_COOKIE = "docai_session"
+SESSION_DAYS = 7
+MIN_PASSWORD_LENGTH = 8
+MAX_FAILED_LOGINS = 5          # wrong passwords allowed ...
+FAILED_LOGIN_MINUTES = 10      # ... within this many minutes, then the account waits
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"   # set to 1 once the site runs on https

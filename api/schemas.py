@@ -31,6 +31,20 @@ class DocumentOut(BaseModel):
     updated_at: datetime
 
 
+class Credentials(BaseModel):
+    """Body of sign-up and login."""
+
+    username: str
+    password: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
 class UploadResult(DocumentOut):
     """What POST /process returns: the document, plus a flag for repeat uploads."""
 
@@ -43,14 +57,9 @@ class DocumentList(BaseModel):
 
 
 class EditRequest(BaseModel):
-    """Body of PATCH /documents/{id}: the fields to change, and who is changing them."""
+    """Body of PATCH /documents/{id}: the fields to change. Who changes them is the signed-in user."""
 
     fields: dict
-    changed_by: str = "unknown"
-
-
-class ApproveRequest(BaseModel):
-    approved_by: str = "unknown"
 
 
 class AuditOut(BaseModel):
@@ -68,7 +77,6 @@ class AuditOut(BaseModel):
 
 class ReprocessRequest(BaseModel):
     document_type: Optional[str] = None     # leave empty to let the model decide again
-    changed_by: str = "unknown"
 
 
 class IdentifyResult(BaseModel):

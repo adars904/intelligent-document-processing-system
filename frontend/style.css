@@ -38,8 +38,8 @@ h1, h2, h3, p { margin: 0; }
 .sidebar-foot { margin-top: auto; font-size: 13px; color: var(--muted); }
 .main { flex: 1; min-width: 0; }
 .topbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 32px; background: var(--white); border-bottom: 1px solid var(--line); }
-.topbar label { color: var(--muted); font-size: 13px; }
-.topbar input { height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; width: 190px; }
+.topbar .who { color: var(--muted); font-size: 14px; }
+.topbar .who b { color: var(--text); }
 .content { padding: 32px; max-width: 1180px; }
 .page-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
 .page-sub { color: var(--muted); margin-top: 6px; max-width: 680px; }
@@ -194,3 +194,19 @@ tr:last-child td { border-bottom: none; }
 .pill-type { background: #fff; border: 1px solid var(--blue); color: var(--blue); }
 
 .demo-banner { background: #FEF3C7; border-bottom: 1px solid #F59E0B; color: #78350F; padding: 10px 20px; font-size: 14px; text-align: center; }
+
+
+/* ---------- sign in and sign up ---------- */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.login-card { width: 100%; max-width: 400px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 32px; }
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.login-card h1 { font-size: 22px; font-weight: 800; }
+.login-sub { color: var(--muted); margin: 6px 0 20px; }
+.login-card label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+.login-card input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+.login-card input:focus { outline: 2px solid #B9C8F2; }
+.login-hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.login-error { background: var(--red-bg); color: var(--red-text); border-radius: 10px; padding: 10px 12px; margin-top: 14px; font-size: 14px; }
+.login-card .btn-primary { width: 100%; margin-top: 20px; }
+.login-switch { text-align: center; color: var(--muted); margin-top: 18px; font-size: 14px; }
+.login-switch a { color: var(--blue); font-weight: 600; }
